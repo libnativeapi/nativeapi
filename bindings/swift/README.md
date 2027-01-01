@@ -217,6 +217,22 @@ if preferences.set("theme", value: "dark") {
 }
 ```
 
+## JSON bridge (`NativeJSON`)
+
+`NativeJSON` provides a minimal, Swift-only `Codable` JSON bridge
+(`NativeJSON.encode(_:)` and `NativeJSON.decode(_:from:)`) that exposes only
+Swift standard library types (`[UInt8]` and `Sequence` of `UInt8`, including
+`Foundation.Data`) without adding any C/C++ core ABI.
+
+Tradeoffs:
+- Internally delegates to `Foundation` / `FoundationEssentials` `JSONEncoder`
+  and `JSONDecoder` using default settings, creating a fresh coder per call to
+  avoid mutable shared state.
+- Compiled only on targets where `Foundation` or `FoundationEssentials` is
+  importable (WASI builds without Foundation omit `NativeJSON`).
+- Callers that need custom key/date strategies or encoder configuration should
+  use `JSONEncoder` / `JSONDecoder` directly.
+
 ## Secure storage on macOS
 
 `SecureStorage` uses only the [Data Protection Keychain](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains).
