@@ -1687,6 +1687,8 @@ unsafe extern "C" {
     pub fn native_file_manager_is_directory_watching_supported() -> bool;
     pub fn native_file_manager_reveal(path: *const c_char) -> bool;
     pub fn native_file_manager_open_path(path: *const c_char) -> bool;
+    pub fn native_file_manager_move_to_trash(path: *const c_char) -> bool;
+    pub fn native_file_manager_open_path_with_application(path: *const c_char, application_path: *const c_char) -> bool;
     pub fn native_file_manager_watch_directory(path: *const c_char) -> native_file_watch_id_t;
     pub fn native_file_manager_unwatch_directory(watch_id: native_file_watch_id_t) -> bool;
     pub fn native_file_manager_is_watching_directory(watch_id: native_file_watch_id_t) -> bool;

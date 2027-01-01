@@ -184,6 +184,10 @@ public sealed partial class FileManager
 
     public bool OpenPath(string path) => Interop.native_file_manager_open_path(path);
 
+    public bool MoveToTrash(string path) => Interop.native_file_manager_move_to_trash(path);
+
+    public bool OpenPathWithApplication(string path, string applicationPath) => Interop.native_file_manager_open_path_with_application(path, applicationPath);
+
     public uint WatchDirectory(string path) => Interop.native_file_manager_watch_directory(path);
 
     public bool UnwatchDirectory(uint watchId) => Interop.native_file_manager_unwatch_directory(watchId);

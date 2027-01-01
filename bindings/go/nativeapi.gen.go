@@ -1722,6 +1722,26 @@ func (fm fileManager) OpenPath(path string) error {
 	}
 	return nil
 }
+func (fm fileManager) MoveToTrash(path string) error {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	result := C.native_file_manager_move_to_trash(cArg0)
+	if !bool(result) {
+		return nativeError("FileManager.MoveToTrash")
+	}
+	return nil
+}
+func (fm fileManager) OpenPathWithApplication(path, applicationPath string) error {
+	cArg0 := C.CString(path)
+	defer C.free(unsafe.Pointer(cArg0))
+	cArg1 := C.CString(applicationPath)
+	defer C.free(unsafe.Pointer(cArg1))
+	result := C.native_file_manager_open_path_with_application(cArg0, cArg1)
+	if !bool(result) {
+		return nativeError("FileManager.OpenPathWithApplication")
+	}
+	return nil
+}
 func (fm fileManager) WatchDirectory(path string) FileWatchID {
 	cArg0 := C.CString(path)
 	defer C.free(unsafe.Pointer(cArg0))

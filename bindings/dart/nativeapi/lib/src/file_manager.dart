@@ -399,6 +399,62 @@ class FileManager {
     return result;
   }
 
+  /// Moves an existing local file or directory to the operating system trash / recycle bin.
+  ///
+  /// Rejects empty paths, non-absolute paths, embedded NUL bytes, invalid UTF-8, filesystem roots, trailing "." or ".." components, and Windows UNC, device-namespace, alternate data stream, dot/space-normalized alias, or non-recyclable volume paths. Never falls back to permanent deletion.
+  ///
+  /// - `path`: Absolute local UTF-8 filesystem path to move to trash.
+  ///
+  /// Returns: true if the item was moved to trash; false otherwise.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSFileManager trashItemAtURL.
+  /// - Windows: ✅ Fully supported - IFileOperation with FOFX_RECYCLEONDELETE and FOFX_EARLYFAILURE (recycle-only, silent).
+  /// - Linux: ✅ Fully supported - GIO g_file_trash.
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false.
+  /// - OpenHarmony: ❌ Not applicable - Always returns false.
+  /// - WebAssembly: ❌ Not applicable - Always returns false.
+  bool moveToTrash(String path) {
+    final pathNative = path.toNativeUtf8().cast<ffi.Char>();
+    final result = c.native_file_manager_move_to_trash(pathNative);
+    pkg_ffi.calloc.free(pathNative);
+    return result;
+  }
+
+  /// Opens a local file or directory with a specific application executable or bundle.
+  ///
+  /// Passes `path` as a single literal argument without shell or command-string interpolation. Rejects empty paths, non-absolute paths, embedded NUL bytes, invalid UTF-8, filesystem roots / trailing "." or ".." for `application_path`, and Windows UNC or device-namespace paths.
+  ///
+  /// Returning true indicates that the launch request was validated and accepted for submission by the operating system, not that the application has finished opening the target path.
+  ///
+  /// - `path`: Absolute local UTF-8 filesystem path to open.
+  /// - `applicationPath`: Absolute local UTF-8 path to the application bundle (macOS) or executable (Windows .exe, Linux executable).
+  ///
+  /// Returns: true if the launch request was accepted/submitted; false otherwise.
+  ///
+  /// **Note:** Platform availability:
+  /// - macOS: ✅ Fully supported - NSWorkspace explicit application bundle launch (asynchronous submission).
+  /// - Windows: ✅ Fully supported - CreateProcessW with safely quoted literal .exe and path.
+  /// - Linux: ✅ Fully supported - GLib g_spawn_async with explicit argv.
+  /// - Android: ❌ Not applicable - Always returns false.
+  /// - iOS: ❌ Not applicable - Always returns false.
+  /// - OpenHarmony: ❌ Not applicable - Always returns false.
+  /// - WebAssembly: ❌ Not applicable - Always returns false.
+  bool openPathWithApplication(String path, String applicationPath) {
+    final pathNative = path.toNativeUtf8().cast<ffi.Char>();
+    final applicationPathNative = applicationPath
+        .toNativeUtf8()
+        .cast<ffi.Char>();
+    final result = c.native_file_manager_open_path_with_application(
+      pathNative,
+      applicationPathNative,
+    );
+    pkg_ffi.calloc.free(pathNative);
+    pkg_ffi.calloc.free(applicationPathNative);
+    return result;
+  }
+
   /// Starts watching a directory path for changes, surviving atomic replacements.
   ///
   /// Observes in-place file modifications, renames, atomic replacement of the entire directory (for example, renaming a staged directory over the watched path or swapping a symlink), and deletion followed by recreation. The path does not need to exist when WatchDirectory() is called: the watcher observes the nearest existing ancestor until the target path appears.

@@ -84,6 +84,14 @@ export class FileManager {
     return native.native_file_manager_open_path(path);
   }
 
+  static moveToTrash(path: string): boolean {
+    return native.native_file_manager_move_to_trash(path);
+  }
+
+  static openPathWithApplication(path: string, applicationPath: string): boolean {
+    return native.native_file_manager_open_path_with_application(path, applicationPath);
+  }
+
   static watchDirectory(path: string): FileWatchId {
     return native.native_file_manager_watch_directory(path);
   }

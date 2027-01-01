@@ -655,6 +655,9 @@ class FileManager {
   bool isDirectoryWatchingSupported() => unsupported();
   bool reveal(String path) => unsupported();
   bool openPath(String path) => unsupported();
+  bool moveToTrash(String path) => unsupported();
+  bool openPathWithApplication(String path, String applicationPath) =>
+      unsupported();
   FileWatchId watchDirectory(String path) => unsupported();
   bool unwatchDirectory(FileWatchId watchId) => unsupported();
   bool isWatchingDirectory(FileWatchId watchId) => unsupported();

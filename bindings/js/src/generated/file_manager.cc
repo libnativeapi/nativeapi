@@ -65,6 +65,23 @@ napi_value Js_native_file_manager_open_path(napi_env env, napi_callback_info inf
   return Value::Bool(result).ToJs(env);
 }
 
+napi_value Js_native_file_manager_move_to_trash(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  auto result = OnMainThread([&] { return native_file_manager_move_to_trash(p0); });
+  return Value::Bool(result).ToJs(env);
+}
+
+napi_value Js_native_file_manager_open_path_with_application(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  Arena arena;
+  const char* p0 = {}; NATIVEAPI_CHECK(GetString(env, args[0], arena, &p0));
+  const char* p1 = {}; NATIVEAPI_CHECK(GetString(env, args[1], arena, &p1));
+  auto result = OnMainThread([&] { return native_file_manager_open_path_with_application(p0, p1); });
+  return Value::Bool(result).ToJs(env);
+}
+
 napi_value Js_native_file_manager_watch_directory(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   Arena arena;
@@ -192,6 +209,8 @@ void RegisterFileManager(napi_env env, napi_value exports) {
   Export(env, exports, "native_file_manager_is_directory_watching_supported", Js_native_file_manager_is_directory_watching_supported);
   Export(env, exports, "native_file_manager_reveal", Js_native_file_manager_reveal);
   Export(env, exports, "native_file_manager_open_path", Js_native_file_manager_open_path);
+  Export(env, exports, "native_file_manager_move_to_trash", Js_native_file_manager_move_to_trash);
+  Export(env, exports, "native_file_manager_open_path_with_application", Js_native_file_manager_open_path_with_application);
   Export(env, exports, "native_file_manager_watch_directory", Js_native_file_manager_watch_directory);
   Export(env, exports, "native_file_manager_unwatch_directory", Js_native_file_manager_unwatch_directory);
   Export(env, exports, "native_file_manager_is_watching_directory", Js_native_file_manager_is_watching_directory);

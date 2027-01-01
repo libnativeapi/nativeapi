@@ -199,6 +199,21 @@ impl FileManager {
         }
     }
 
+    pub fn move_to_trash(path: &str) -> bool {
+        let path_native = CString::new(path).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_file_manager_move_to_trash(path_native.as_ptr())
+        }
+    }
+
+    pub fn open_path_with_application(path: &str, application_path: &str) -> bool {
+        let path_native = CString::new(path).expect("string argument contains interior nul byte");
+        let application_path_native = CString::new(application_path).expect("string argument contains interior nul byte");
+        unsafe {
+            cnativeapi::native_file_manager_open_path_with_application(path_native.as_ptr(), application_path_native.as_ptr())
+        }
+    }
+
     pub fn watch_directory(path: &str) -> FileWatchId {
         let path_native = CString::new(path).expect("string argument contains interior nul byte");
         unsafe {

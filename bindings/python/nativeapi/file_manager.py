@@ -165,6 +165,16 @@ class FileManager:
         return raw
 
     @staticmethod
+    def move_to_trash(path: str) -> bool:
+        raw = _C.native_file_manager_move_to_trash(_rt.encode(path))
+        return raw
+
+    @staticmethod
+    def open_path_with_application(path: str, application_path: str) -> bool:
+        raw = _C.native_file_manager_open_path_with_application(_rt.encode(path), _rt.encode(application_path))
+        return raw
+
+    @staticmethod
     def watch_directory(path: str) -> FileWatchId:
         raw = _C.native_file_manager_watch_directory(_rt.encode(path))
         return raw

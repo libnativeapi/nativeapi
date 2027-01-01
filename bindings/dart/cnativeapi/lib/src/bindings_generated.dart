@@ -7670,6 +7670,13 @@ external bool native_file_manager_is_directory_watching_supported();
 external bool native_file_manager_reveal(Pointer<Char> path);
 @Native<Bool Function(Pointer<Char>)>()
 external bool native_file_manager_open_path(Pointer<Char> path);
+@Native<Bool Function(Pointer<Char>)>()
+external bool native_file_manager_move_to_trash(Pointer<Char> path);
+@Native<Bool Function(Pointer<Char>, Pointer<Char>)>()
+external bool native_file_manager_open_path_with_application(
+  Pointer<Char> path,
+  Pointer<Char> application_path,
+);
 @Native<native_file_watch_id_t Function(Pointer<Char>)>()
 external int native_file_manager_watch_directory(Pointer<Char> path);
 @Native<Bool Function(native_file_watch_id_t)>()

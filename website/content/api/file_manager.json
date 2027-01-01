@@ -461,6 +461,120 @@
           }
         },
         {
+          "key": "FileManager::MoveToTrash",
+          "kind": "method",
+          "doc": {
+            "summary": "Moves an existing local file or directory to the operating system trash / recycle bin.",
+            "details": "Rejects empty paths, non-absolute paths, embedded NUL bytes, invalid UTF-8, filesystem roots, trailing \".\" or \"..\" components, and Windows UNC, device-namespace, alternate data stream, dot/space-normalized alias, or non-recyclable volume paths. Never falls back to permanent deletion.",
+            "params": [
+              {
+                "name": "path",
+                "text": "Absolute local UTF-8 filesystem path to move to trash."
+              }
+            ],
+            "returns": "true if the item was moved to trash; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSFileManager trashItemAtURL.\n- Windows: ✅ Fully supported - IFileOperation with FOFX_RECYCLEONDELETE and FOFX_EARLYFAILURE (recycle-only, silent).\n- Linux: ✅ Fully supported - GIO g_file_trash.\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not applicable - Always returns false.\n- WebAssembly: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "MoveToTrash",
+              "signature": "bool MoveToTrash(std::string path) const"
+            },
+            "csharp": {
+              "name": "MoveToTrash",
+              "signature": "public bool MoveToTrash(string path)"
+            },
+            "dart": {
+              "name": "moveToTrash",
+              "signature": "bool moveToTrash(String path)"
+            },
+            "go": {
+              "name": "MoveToTrash",
+              "signature": "func (fm fileManager) MoveToTrash(path string) error"
+            },
+            "js": {
+              "name": "moveToTrash",
+              "signature": "static moveToTrash(path: string): boolean"
+            },
+            "python": {
+              "name": "move_to_trash",
+              "signature": "@staticmethod\ndef move_to_trash(path: str) -> bool:"
+            },
+            "rust": {
+              "name": "move_to_trash",
+              "signature": "pub fn move_to_trash(path: &str) -> bool"
+            },
+            "swift": {
+              "name": "moveToTrash",
+              "signature": "func moveToTrash(_ path: String) -> Bool"
+            }
+          }
+        },
+        {
+          "key": "FileManager::OpenPathWithApplication",
+          "kind": "method",
+          "doc": {
+            "summary": "Opens a local file or directory with a specific application executable or bundle.",
+            "details": "Passes `path` as a single literal argument without shell or command-string interpolation. Rejects empty paths, non-absolute paths, embedded NUL bytes, invalid UTF-8, filesystem roots / trailing \".\" or \"..\" for `application_path`, and Windows UNC or device-namespace paths.\n\nReturning true indicates that the launch request was validated and accepted for submission by the operating system, not that the application has finished opening the target path.",
+            "params": [
+              {
+                "name": "path",
+                "text": "Absolute local UTF-8 filesystem path to open."
+              },
+              {
+                "name": "application_path",
+                "text": "Absolute local UTF-8 path to the application bundle (macOS) or executable (Windows .exe, Linux executable)."
+              }
+            ],
+            "returns": "true if the launch request was accepted/submitted; false otherwise.",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - NSWorkspace explicit application bundle launch (asynchronous submission).\n- Windows: ✅ Fully supported - CreateProcessW with safely quoted literal .exe and path.\n- Linux: ✅ Fully supported - GLib g_spawn_async with explicit argv.\n- Android: ❌ Not applicable - Always returns false.\n- iOS: ❌ Not applicable - Always returns false.\n- OpenHarmony: ❌ Not applicable - Always returns false.\n- WebAssembly: ❌ Not applicable - Always returns false."
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "OpenPathWithApplication",
+              "signature": "bool OpenPathWithApplication(std::string path, std::string application_path) const"
+            },
+            "csharp": {
+              "name": "OpenPathWithApplication",
+              "signature": "public bool OpenPathWithApplication(string path, string applicationPath)"
+            },
+            "dart": {
+              "name": "openPathWithApplication",
+              "signature": "bool openPathWithApplication(String path, String applicationPath)"
+            },
+            "go": {
+              "name": "OpenPathWithApplication",
+              "signature": "func (fm fileManager) OpenPathWithApplication(path, applicationPath string) error"
+            },
+            "js": {
+              "name": "openPathWithApplication",
+              "signature": "static openPathWithApplication(path: string, applicationPath: string): boolean"
+            },
+            "python": {
+              "name": "open_path_with_application",
+              "signature": "@staticmethod\ndef open_path_with_application(path: str, application_path: str) -> bool:"
+            },
+            "rust": {
+              "name": "open_path_with_application",
+              "signature": "pub fn open_path_with_application(path: &str, application_path: &str) -> bool"
+            },
+            "swift": {
+              "name": "openPathWithApplication",
+              "signature": "func openPathWithApplication(_ path: String, applicationPath: String) -> Bool"
+            }
+          }
+        },
+        {
           "key": "FileManager::WatchDirectory",
           "kind": "method",
           "doc": {

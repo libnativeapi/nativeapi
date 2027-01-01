@@ -216,6 +216,20 @@ public final class FileManager: Sendable {
     return native_file_manager_open_path(pathCString)
   }
 
+  public func moveToTrash(_ path: String) -> Bool {
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
+    return native_file_manager_move_to_trash(pathCString)
+  }
+
+  public func openPathWithApplication(_ path: String, applicationPath: String) -> Bool {
+    let pathCString = nativeapiStrdup(path)
+    defer { nativeapiFree(pathCString) }
+    let applicationPathCString = nativeapiStrdup(applicationPath)
+    defer { nativeapiFree(applicationPathCString) }
+    return native_file_manager_open_path_with_application(pathCString, applicationPathCString)
+  }
+
   public func watchDirectory(_ path: String) -> FileWatchId {
     let pathCString = nativeapiStrdup(path)
     defer { nativeapiFree(pathCString) }
