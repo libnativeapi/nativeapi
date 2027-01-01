@@ -15,19 +15,149 @@
 // MARK: - MessageDialog
 
 #if !NATIVEAPI_EXCLUDE_MESSAGE_DIALOG && !NATIVEAPI_EXCLUDE_APPLICATION
-extension MessageDialog {
-  @MainActor
-  private func awaitDismissal() async -> Bool {
-    guard open() else { return false }
-    while isOpen && result == .none {
-      do {
-        try await Task.sleep(nanoseconds: 50_000_000)
-      } catch {
-        _ = close()
-        return false
+protocol MessageDialogAsyncPresenting: AnyObject {
+  var result: MessageDialogResult { get }
+  @discardableResult func setParentWindow(_ window: Window?) -> Bool
+  @discardableResult func setButtons(_ primary: String, secondary: String, close: String) -> Bool
+  @discardableResult func setDefaultButton(_ button: MessageDialogResult) -> Bool
+  func openAsync(_ callback: @escaping (Bool) -> Void)
+  @discardableResult func close() -> Bool
+  func dispose()
+}
+
+extension MessageDialog: MessageDialogAsyncPresenting {}
+
+private final class MessageDialogAwaitState: @unchecked Sendable {
+  #if !os(WASI)
+    private let lock = Lock()
+  #endif
+  private var continuation: CheckedContinuation<Bool, Never>?
+  private var finished = false
+  private var cancelled = false
+  private var closeAction: (@MainActor () -> Void)?
+
+  init(closeAction: @escaping @MainActor () -> Void) {
+    self.closeAction = closeAction
+  }
+
+  private func withStateLock<R>(_ body: () -> R) -> R {
+    #if !os(WASI)
+      return lock.withLock(body)
+    #else
+      return body()
+    #endif
+  }
+
+  func begin(with continuation: CheckedContinuation<Bool, Never>) -> Bool {
+    let shouldResumeImmediately: Bool = withStateLock {
+      if finished || cancelled {
+        finished = true
+        closeAction = nil
+        return true
       }
+      self.continuation = continuation
+      return false
+    }
+    if shouldResumeImmediately {
+      continuation.resume(returning: false)
+      return false
     }
     return true
+  }
+
+  func complete(presented: Bool) {
+    let (cont, result): (CheckedContinuation<Bool, Never>?, Bool) = withStateLock {
+      guard !finished else { return (nil, false) }
+      finished = true
+      closeAction = nil
+      let taken = continuation
+      continuation = nil
+      return (taken, cancelled ? false : presented)
+    }
+    cont?.resume(returning: result)
+  }
+
+  func markCancelled() -> Bool {
+    withStateLock {
+      guard !finished else { return false }
+      cancelled = true
+      return true
+    }
+  }
+
+  @MainActor
+  func cancelOnMainActor() {
+    let (action, cont): ((@MainActor () -> Void)?, CheckedContinuation<Bool, Never>?) =
+      withStateLock {
+        guard !finished else { return (nil, nil) }
+        finished = true
+        let action = closeAction
+        closeAction = nil
+        let taken = continuation
+        continuation = nil
+        return (action, taken)
+      }
+    action?()
+    cont?.resume(returning: false)
+  }
+}
+
+extension MessageDialog {
+  @MainActor
+  static func awaitDismissal(of dialog: any MessageDialogAsyncPresenting) async -> Bool {
+    guard !Task.isCancelled else { return false }
+    let state = MessageDialogAwaitState {
+      _ = dialog.close()
+    }
+    return await withTaskCancellationHandler {
+      await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+        guard state.begin(with: continuation) else { return }
+        dialog.openAsync { presented in
+          state.complete(presented: presented)
+        }
+      }
+    } onCancel: {
+      if state.markCancelled() {
+        Task { @MainActor in
+          state.cancelOnMainActor()
+        }
+      }
+    }
+  }
+
+  @MainActor
+  static func confirm(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    cancelLabel: String,
+    destructive: Bool = false,
+    makeDialog: (String, String) -> (any MessageDialogAsyncPresenting)?,
+    primaryWindow: () -> Window?
+  ) async -> Bool {
+    guard let dialog = makeDialog(title, message) else { return false }
+    defer { dialog.dispose() }
+    _ = dialog.setParentWindow(primaryWindow())
+    _ = dialog.setButtons(confirmLabel, secondary: "", close: cancelLabel)
+    _ = dialog.setDefaultButton(destructive ? .close : .primary)
+    guard await awaitDismissal(of: dialog) else { return false }
+    return dialog.result == .primary
+  }
+
+  @MainActor
+  @discardableResult
+  static func showAlertTask(
+    title: String,
+    message: String,
+    makeDialog: @escaping (String, String) -> (any MessageDialogAsyncPresenting)?,
+    primaryWindow: @escaping () -> Window?
+  ) -> Task<Void, Never> {
+    Task { @MainActor in
+      guard let dialog = makeDialog(title, message) else { return }
+      defer { dialog.dispose() }
+      _ = dialog.setParentWindow(primaryWindow())
+      _ = await awaitDismissal(of: dialog)
+    }
   }
 
   /// Presents a native confirmation dialog and returns `true` if the user chose
@@ -40,24 +170,26 @@ extension MessageDialog {
     cancelLabel: String,
     destructive: Bool = false
   ) async -> Bool {
-    guard let dialog = MessageDialog.create(title, message: message) else { return false }
-    defer { dialog.dispose() }
-    _ = dialog.setParentWindow(Application.shared.getPrimaryWindow())
-    _ = dialog.setButtons(confirmLabel, secondary: "", close: cancelLabel)
-    _ = dialog.setDefaultButton(destructive ? .close : .primary)
-    guard await dialog.awaitDismissal() else { return false }
-    return dialog.result == .primary
+    await confirm(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      destructive: destructive,
+      makeDialog: { MessageDialog.create($0, message: $1) },
+      primaryWindow: { Application.shared.getPrimaryWindow() }
+    )
   }
 
   /// Presents a single-button native alert dialog asynchronously.
   @MainActor
   public static func showAlert(title: String, message: String) {
-    Task {
-      guard let dialog = MessageDialog.create(title, message: message) else { return }
-      defer { dialog.dispose() }
-      _ = dialog.setParentWindow(Application.shared.getPrimaryWindow())
-      _ = await dialog.awaitDismissal()
-    }
+    _ = showAlertTask(
+      title: title,
+      message: message,
+      makeDialog: { MessageDialog.create($0, message: $1) },
+      primaryWindow: { Application.shared.getPrimaryWindow() }
+    )
   }
 }
 #endif
