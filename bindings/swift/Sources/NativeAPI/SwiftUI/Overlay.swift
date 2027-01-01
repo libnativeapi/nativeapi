@@ -4,70 +4,6 @@
     import AppKit
   #endif
 
-  // MARK: - NativeOverlayConfiguration
-
-  /// Configuration for a non-activating floating `NativeOverlay` hosting SwiftUI content.
-  public struct NativeOverlayConfiguration: Equatable {
-    /// Screen-space bounds (top-left origin, logical points) of the overlay window.
-    public var frame: Rectangle
-    /// Native window level (defaults to `.floating`).
-    public var level: WindowLevel
-    /// When `true`, pointer events pass through the overlay (suitable for tooltips).
-    public var ignoresMouseEvents: Bool
-    /// When `ignoresMouseEvents` is `true`, forwards mouse-move events for hover tracking.
-    public var forwardsMouseMoveWhenIgnoring: Bool
-    /// Whether the overlay can take keyboard focus (defaults to `false` to preserve editor focus).
-    public var isFocusable: Bool
-    /// Whether the overlay displays a native window shadow.
-    public var hasShadow: Bool
-    /// Enables inactive-window hover tracking on the overlay's content view (#95).
-    public var enablesInactiveHover: Bool
-    /// When `true`, clicking outside or pressing Escape emits `dismissRequested` and closes the overlay.
-    public var lightDismiss: Bool
-    /// Background color of the overlay window (defaults to transparent).
-    public var backgroundColor: NativeAPI.Color
-
-    public init(
-      frame: Rectangle,
-      level: WindowLevel = .floating,
-      ignoresMouseEvents: Bool = false,
-      forwardsMouseMoveWhenIgnoring: Bool = false,
-      isFocusable: Bool = false,
-      hasShadow: Bool = true,
-      enablesInactiveHover: Bool = true,
-      lightDismiss: Bool = false,
-      backgroundColor: NativeAPI.Color = NativeAPI.Color.fromRgba(0, green: 0, blue: 0, alpha: 0)
-    ) {
-      self.frame = frame
-      self.level = level
-      self.ignoresMouseEvents = ignoresMouseEvents
-      self.forwardsMouseMoveWhenIgnoring = forwardsMouseMoveWhenIgnoring
-      self.isFocusable = isFocusable
-      self.hasShadow = hasShadow
-      self.enablesInactiveHover = enablesInactiveHover
-      self.lightDismiss = lightDismiss
-      self.backgroundColor = backgroundColor
-    }
-
-    public static func == (lhs: NativeOverlayConfiguration, rhs: NativeOverlayConfiguration) -> Bool {
-      lhs.frame.x == rhs.frame.x
-        && lhs.frame.y == rhs.frame.y
-        && lhs.frame.width == rhs.frame.width
-        && lhs.frame.height == rhs.frame.height
-        && lhs.level == rhs.level
-        && lhs.ignoresMouseEvents == rhs.ignoresMouseEvents
-        && lhs.forwardsMouseMoveWhenIgnoring == rhs.forwardsMouseMoveWhenIgnoring
-        && lhs.isFocusable == rhs.isFocusable
-        && lhs.hasShadow == rhs.hasShadow
-        && lhs.enablesInactiveHover == rhs.enablesInactiveHover
-        && lhs.lightDismiss == rhs.lightDismiss
-        && lhs.backgroundColor.r == rhs.backgroundColor.r
-        && lhs.backgroundColor.g == rhs.backgroundColor.g
-        && lhs.backgroundColor.b == rhs.backgroundColor.b
-        && lhs.backgroundColor.a == rhs.backgroundColor.a
-    }
-  }
-
   // MARK: - NativeOverlay
 
   /// Hosts SwiftUI content inside a non-activating floating `NativeAPI.Window`
@@ -161,11 +97,8 @@
         overlay.window = overlayWindow
         overlay.parentWindow = parent
 
-        // Configure window geometry and non-activating overlay properties.
-        _ = overlayWindow.setFrameless(true)
-        overlayWindow.setNonActivating(true)
-        overlay.applyConfiguration(configuration, to: overlayWindow)
-        guard overlayWindow.setParentWindow(parent) else {
+        // Configure window geometry and popup overlay properties.
+        guard configuration.configurePopupWindow(overlayWindow, parent: parent) else {
           overlay.window = nil
           releaseWindow(overlayWindow)
           return nil
@@ -174,17 +107,15 @@
         // Attach SwiftUI content via NSHostingView.
         let rootView = AnyView(content().nativeWindow(overlayWindow))
         let hostingView = NSHostingView(rootView: rootView)
+        if #available(macOS 13.0, *) {
+          hostingView.sizingOptions = []
+        }
         hostingView.frame = NSRect(origin: .zero, size: nsOverlay.contentLayoutRect.size)
         hostingView.autoresizingMask = [.width, .height]
         nsOverlay.contentView = hostingView
         overlay.hostingView = hostingView
 
-        #if !NATIVEAPI_EXCLUDE_VIEW
-          if let contentView = overlayWindow.contentView {
-            contentView.setInactiveHoverEnabled(configuration.enablesInactiveHover)
-            contentView.dispose()
-          }
-        #endif
+        configuration.applyContentViewSettings(to: overlayWindow)
 
         // Observe parent window closure (both NativeAPI listener and AppKit notification).
         overlay.parentWindowListenerId = parent.addListener { [weak overlay] event in
@@ -262,13 +193,8 @@
     public func update(configuration: NativeOverlayConfiguration) {
       guard isPresented, let overlayWindow = window else { return }
       self.configuration = configuration
-      applyConfiguration(configuration, to: overlayWindow)
-      #if !NATIVEAPI_EXCLUDE_VIEW
-        if let contentView = overlayWindow.contentView {
-          contentView.setInactiveHoverEnabled(configuration.enablesInactiveHover)
-          contentView.dispose()
-        }
-      #endif
+      configuration.apply(to: overlayWindow)
+      configuration.applyContentViewSettings(to: overlayWindow)
     }
 
     /// Closes this overlay and all nested child overlays, releasing the hosting view,
@@ -341,22 +267,6 @@
         }
       #endif
       window.dispose()
-    }
-
-    private func applyConfiguration(
-      _ config: NativeOverlayConfiguration,
-      to overlayWindow: NativeAPI.Window
-    ) {
-      overlayWindow.setFocusable(config.isFocusable)
-      _ = overlayWindow.setLevel(config.level)
-      overlayWindow.setHasShadow(config.hasShadow)
-      overlayWindow.setBackgroundColor(config.backgroundColor)
-      overlayWindow.setBounds(config.frame)
-      _ = overlayWindow.setIgnoreMouseEvents(
-        config.ignoresMouseEvents,
-        forward: config.forwardsMouseMoveWhenIgnoring
-      )
-      _ = overlayWindow.setLightDismiss(config.lightDismiss)
     }
 
     private nonisolated func closeFromNotification(alreadyClosing: Bool = false) {

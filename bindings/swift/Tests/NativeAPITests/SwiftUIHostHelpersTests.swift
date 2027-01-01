@@ -252,15 +252,21 @@ import XCTest
       XCTAssertTrue(tooltipContentView.isInactiveHoverEnabled)
       tooltipContentView.dispose()
 
+      pumpRunLoop()
+      XCTAssertEqual(tooltipWindow.bounds.width, 160, accuracy: 2.0)
+      XCTAssertEqual(tooltipWindow.bounds.height, 40, accuracy: 2.0)
+
       // Update content and configuration in place without recreating the overlay window.
       tooltip.updateContent { Text("Tooltip v2") }
       var updatedConfig = tooltipConfig
       updatedConfig.frame = Rectangle(x: 210, y: 230, width: 200, height: 52)
       updatedConfig.ignoresMouseEvents = false
       tooltip.update(configuration: updatedConfig)
+      pumpRunLoop()
       XCTAssertEqual(tooltip.window?.id, tooltipWindowId)
       XCTAssertFalse(tooltipWindow.isIgnoreMouseEvents)
       XCTAssertEqual(tooltipWindow.bounds.width, 200, accuracy: 2.0)
+      XCTAssertEqual(tooltipWindow.bounds.height, 52, accuracy: 2.0)
 
       tooltip.close()
       XCTAssertFalse(tooltip.isPresented)
