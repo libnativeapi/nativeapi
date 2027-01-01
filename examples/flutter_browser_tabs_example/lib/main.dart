@@ -27,7 +27,7 @@ class BrowserTabsApp extends StatefulWidget {
 }
 
 class _BrowserTabsAppState extends State<BrowserTabsApp> {
-  late final TabsController _controller = TabsController(
+  late final TabsController _controller = createBrowserTabsController(
     onLastWindowClosed: () =>
         ServicesBinding.instance.exitApplication(AppExitType.required),
   );

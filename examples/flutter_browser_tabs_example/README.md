@@ -40,11 +40,12 @@ changes for a tab, because its `State` is never recreated.
 
 ## How it works
 
-- `TabsController` (`lib/src/tabs_controller.dart`) owns the windows and their
-  tab lists. On a press it starts a pointer-only `WindowDragSession`; from then
-  on **every** step is driven by the session's cursor position, including
-  reordering: after a merge the target window never saw the press, so Flutter
-  has no pointer to report there.
+- `DetachableTabsController` (from `package:nativeapi_flutter/detachable_tabs.dart`,
+  configured with the demo's `BrowserTabData` factory in `lib/src/tabs_controller.dart`)
+  owns the windows and their tab lists. On a press it starts a pointer-only
+  `WindowDragSession`; from then on **every** step is driven by the session's
+  cursor position, including reordering: after a merge the target window never
+  saw the press, so Flutter has no pointer to report there.
   - in a strip: the dragged tab's left edge follows the cursor and its index is
     updated as it crosses its neighbours;
   - leaving the strip vertically: a new `WindowController` gets the tab, and
@@ -54,14 +55,15 @@ changes for a tab, because its `State` is never recreated.
     plus the strips' screen rects find a strip to merge into; merging
     retargets the session to pointer-only, closes the dragged window, and
     carries on as a drag along the new strip.
-- `TabLayout` (`lib/src/tab_layout.dart`) is the strip geometry shared by the
-  widgets and the controller; `test/tab_layout_test.dart` covers it.
+- `TabLayout` (from `package:nativeapi_flutter/detachable_tabs.dart`) is the
+  strip geometry shared by the widgets and the controller;
+  `test/tab_layout_test.dart` covers it.
 - All windows live in one `ViewCollection`, and each page is built under its
   tab's `GlobalKey`, so moving a tab between windows reparents the page
   instead of rebuilding it.
-- `NativeDragDetector` cancels the Flutter pointer once the native session
-  takes over; the press may belong to a window whose content moves away and
-  that never sees the release.
+- `NativeDragDetector` (from `package:nativeapi_flutter/detachable_tabs.dart`)
+  cancels the Flutter pointer once the native session takes over; the press may
+  belong to a window whose content moves away and that never sees the release.
 - The UI is [DazzUI](https://pub.dev/packages/dazzui) through the shared
   `dazzui_host` package, one `Host` per window. The tab strip is the subject
   of the example, so it is drawn by hand (in the theme's colours); the

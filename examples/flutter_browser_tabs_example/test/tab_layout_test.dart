@@ -1,5 +1,5 @@
-import 'package:browser_tabs_example/src/tab_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nativeapi_flutter/detachable_tabs.dart';
 
 void main() {
   const layout = TabLayout(leadingInset: 78, trailingInset: 8);

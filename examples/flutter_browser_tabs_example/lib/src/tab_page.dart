@@ -15,7 +15,7 @@ Color tabColor(ThemeVariables vars, BrowserTab tab) {
     vars.colorInfo,
     vars.colorNeutral,
   ];
-  return ramps[tab.hue % ramps.length][500]!;
+  return ramps[tab.data.hue % ramps.length][500]!;
 }
 
 /// A stand-in for a web page, with state that would be lost if it were
@@ -35,7 +35,7 @@ class _TabPageState extends State<TabPage> {
 
   final int _instance = _nextInstance++;
   late final TextEditingController _address = TextEditingController(
-    text: 'https://example.com/tab-${widget.tab.id}',
+    text: 'https://example.com/tab-${widget.tab.data.id}',
   );
   final _scroll = ScrollController();
   final _openedAt = DateTime.now();
@@ -135,7 +135,7 @@ class _TabPageState extends State<TabPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(tab.title, style: vars.headlineSmall),
+                        Text(tab.data.title, style: vars.headlineSmall),
                         SizedBox(height: vars.spacing1),
                         Text(
                           'Page state #$_instance · open for ${seconds}s · '
@@ -188,7 +188,7 @@ class _TabPageState extends State<TabPage> {
                       width: vars.strokeHairline,
                     ),
                   ),
-                  child: Text('${tab.title} · paragraph $i'),
+                  child: Text('${tab.data.title} · paragraph $i'),
                 );
               },
             ),
