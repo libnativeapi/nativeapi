@@ -437,4 +437,46 @@ final class NativeAPITests: XCTestCase {
       }
     }
   #endif
+
+  #if !NATIVEAPI_EXCLUDE_MEDIA_PICKER
+    func testMediaPickerSurfaceAndUnsupportedCamera() {
+      let picker = MediaPicker.shared
+      #if os(macOS)
+        XCTAssertTrue(picker.isSupported())
+        XCTAssertFalse(picker.isCameraSupported())
+      #elseif os(WASI)
+        XCTAssertFalse(picker.isSupported())
+        XCTAssertFalse(picker.isCameraSupported())
+      #endif
+
+      let pickOpts = MediaPickOptions(
+        filter: .images,
+        maxSelection: 1,
+        includeLivePhoto: false,
+        maxDimensionPx: 1024,
+        imageQuality: 0.9
+      )
+      XCTAssertEqual(pickOpts.filter, .images)
+      XCTAssertEqual(pickOpts.maxSelection, 1)
+      XCTAssertFalse(pickOpts.includeLivePhoto)
+      XCTAssertEqual(pickOpts.maxDimensionPx, 1024)
+      XCTAssertEqual(pickOpts.imageQuality, 0.9, accuracy: 1e-6)
+
+      if !picker.isCameraSupported() {
+        let captureOpts = CameraCaptureOptions(
+          captureType: .image,
+          preferredCamera: .rear,
+          maxVideoDurationSeconds: 60.0,
+          imageQuality: 0.9
+        )
+        let exp = expectation(description: "captureFromCamera returns unsupported")
+        picker.captureFromCamera(captureOpts) { result in
+          XCTAssertEqual(result.status, .unsupported)
+          XCTAssertNil(result.asset)
+          exp.fulfill()
+        }
+        wait(for: [exp], timeout: 5.0)
+      }
+    }
+  #endif
 }

@@ -383,6 +383,7 @@ let iosLinkerSettings: [LinkerSetting] = {
     "AVFoundation",
     "AudioToolbox",
     "CoreAudio",
+    "CoreMedia",
     "ImageIO",
     "MediaPlayer",
     "CoreBluetooth",
@@ -395,6 +396,9 @@ let iosLinkerSettings: [LinkerSetting] = {
   }
   if isModuleIncluded("haptics") {
     extraFrameworks.append("CoreHaptics")
+  }
+  if isModuleIncluded("media_picker") {
+    extraFrameworks.append("PhotosUI")
   }
   if isModuleIncluded("nfc") {
     extraFrameworks.append("CoreNFC")

@@ -34,6 +34,7 @@ export * from "./contact_picker.ts";
 export * from "./notification_manager.ts";
 export * from "./image.ts";
 export * from "./media_library.ts";
+export * from "./media_picker.ts";
 export * from "./permission_manager.ts";
 export * from "./capture_source.ts";
 export * from "./screen_capturer.ts";

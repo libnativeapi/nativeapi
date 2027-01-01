@@ -364,6 +364,9 @@ static inline native_location_manager_request_single_location_callback_t go_get_
 extern void goCall_native_location_manager_reverse_geocode_callback_t(uintptr_t handle, native_geocode_session_t arg0, native_event_delivery_t delivery);
 static inline void go_native_location_manager_reverse_geocode_callback_t(native_geocode_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_location_manager_reverse_geocode_callback_t(*(uintptr_t*)data, arg0, delivery); }
 static inline native_location_manager_reverse_geocode_callback_t go_get_native_location_manager_reverse_geocode_callback_t(void) { return go_native_location_manager_reverse_geocode_callback_t; }
+extern void goCall_native_media_asset_load_thumbnail_callback_t(uintptr_t handle, bool arg0, native_image_t arg1, native_event_delivery_t delivery);
+static inline void go_native_media_asset_load_thumbnail_callback_t(bool arg0, native_image_t arg1, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_media_asset_load_thumbnail_callback_t(*(uintptr_t*)data, arg0, arg1, delivery); }
+static inline native_media_asset_load_thumbnail_callback_t go_get_native_media_asset_load_thumbnail_callback_t(void) { return go_native_media_asset_load_thumbnail_callback_t; }
 extern void goCall_native_media_library_save_image_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
 static inline void go_native_media_library_save_image_callback_t(const native_media_save_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_media_library_save_image_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
 static inline native_media_library_save_image_callback_t go_get_native_media_library_save_image_callback_t(void) { return go_native_media_library_save_image_callback_t; }
@@ -373,6 +376,12 @@ static inline native_media_library_save_image_file_callback_t go_get_native_medi
 extern void goCall_native_media_library_save_video_file_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
 static inline void go_native_media_library_save_video_file_callback_t(const native_media_save_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_media_library_save_video_file_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
 static inline native_media_library_save_video_file_callback_t go_get_native_media_library_save_video_file_callback_t(void) { return go_native_media_library_save_video_file_callback_t; }
+extern void goCall_native_media_picker_capture_from_camera_callback_t(uintptr_t handle, void* arg0, native_event_delivery_t delivery);
+static inline void go_native_media_picker_capture_from_camera_callback_t(const native_camera_capture_result_t* arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_media_picker_capture_from_camera_callback_t(*(uintptr_t*)data, (void*)arg0, delivery); }
+static inline native_media_picker_capture_from_camera_callback_t go_get_native_media_picker_capture_from_camera_callback_t(void) { return go_native_media_picker_capture_from_camera_callback_t; }
+extern void goCall_native_media_picker_pick_media_callback_t(uintptr_t handle, native_media_pick_session_t arg0, native_event_delivery_t delivery);
+static inline void go_native_media_picker_pick_media_callback_t(native_media_pick_session_t arg0, native_event_delivery_t delivery, void* data) { if (!data) { native_event_delivery_complete(delivery, false); return; } goCall_native_media_picker_pick_media_callback_t(*(uintptr_t*)data, arg0, delivery); }
+static inline native_media_picker_pick_media_callback_t go_get_native_media_picker_pick_media_callback_t(void) { return go_native_media_picker_pick_media_callback_t; }
 extern void goCall_native_message_dialog_open_async_callback_t(uintptr_t handle, bool arg0);
 static inline void go_native_message_dialog_open_async_callback_t(bool arg0, void* data) { if (!data) return; goCall_native_message_dialog_open_async_callback_t(*(uintptr_t*)data, arg0); }
 static inline native_message_dialog_open_async_callback_t go_get_native_message_dialog_open_async_callback_t(void) { return go_native_message_dialog_open_async_callback_t; }
