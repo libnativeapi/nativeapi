@@ -14,6 +14,12 @@ categories = ["api-bindings", "gui", "os"]
 default = []
 # Link against GTK 3 instead of core's default GTK 4 on Linux.
 gtk3 = ["cnativeapi/gtk3"]
+# Construct `Window` from `raw_window_handle::RawWindowHandle`.
+raw-window-handle = ["dep:raw-window-handle", "dep:objc2"]
 
 [dependencies]
 cnativeapi = { version = "0.6.4", path = "../cnativeapi" }
+raw-window-handle = { version = "0.6", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6", optional = true }

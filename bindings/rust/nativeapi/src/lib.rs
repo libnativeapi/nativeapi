@@ -11,3 +11,6 @@ pub use cnativeapi::to_cstring;
 // Every generated module, listed by codegen so adding a header does not need a
 // manual edit here.
 include!("modules.rs");
+
+#[cfg(feature = "raw-window-handle")]
+mod raw_window_handle_ext;
