@@ -375,50 +375,23 @@ func deduplicated(_ names: [String]) -> [String] {
 let macOSLinkerSettings: [LinkerSetting] = {
   let links = manifest.platform_links["macos"]
   let baseFrameworks = (links?.frameworks ?? []).filter { !appStoreBuild || $0 != "ApplicationServices" }
-  let extraFrameworks = ["CoreAudio", "ImageIO", "MediaPlayer", "CoreBluetooth"]
   let frameworks = deduplicated(
     baseFrameworks
       + (links?.weak_frameworks ?? []).filter { $0 != "ScreenCaptureKit" }
-      + extraFrameworks
   )
   return frameworks.map { .linkedFramework($0, .when(platforms: [.macOS])) }
 }()
 let iosLinkerSettings: [LinkerSetting] = {
   let links = manifest.platform_links["ios"]
-  var extraFrameworks = [
-    "AVFoundation",
-    "AudioToolbox",
-    "CoreAudio",
-    "CoreMedia",
-    "ImageIO",
-    "MediaPlayer",
-    "CoreBluetooth",
-    "BackgroundTasks",
-    "UniformTypeIdentifiers",
+  let optionalModules = [
+    "CoreMotion": "sensor_manager", "CoreHaptics": "haptics",
+    "PhotosUI": "media_picker", "CoreNFC": "nfc", "Speech": "speech_recognizer",
   ]
-  func isModuleIncluded(_ stem: String) -> Bool {
-    if excludeSet.contains(stem) { return false }
-    if includeModules.isEmpty { return true }
-    return includeModules.contains(stem)
+  let optional = (links?.weak_frameworks ?? []).filter { framework in
+    guard let stem = optionalModules[framework] else { return true }
+    return !excludeSet.contains(stem) && (includeModules.isEmpty || includeModules.contains(stem))
   }
-  if isModuleIncluded("sensor_manager") {
-    extraFrameworks.append("CoreMotion")
-  }
-  if isModuleIncluded("haptics") {
-    extraFrameworks.append("CoreHaptics")
-  }
-  if isModuleIncluded("media_picker") {
-    extraFrameworks.append("PhotosUI")
-  }
-  if isModuleIncluded("nfc") {
-    extraFrameworks.append("CoreNFC")
-  }
-  if isModuleIncluded("speech_recognizer") {
-    extraFrameworks.append("Speech")
-  }
-  let frameworks = deduplicated(
-    (links?.frameworks ?? []) + (links?.weak_frameworks ?? []) + extraFrameworks
-  )
+  let frameworks = deduplicated((links?.frameworks ?? []) + optional)
   return frameworks.map { .linkedFramework($0, .when(platforms: [.iOS])) }
 }()
 let linuxLinkerSettings: [LinkerSetting] =

@@ -358,10 +358,10 @@ pub fn generate(src_root: &Path) -> GeneratedFile {
     .unwrap();
     out.push_str("  \"platform_links\": {\n");
     out.push_str("    \"android\": {\"libs\": [\"log\", \"android\"]},\n");
-    out.push_str("    \"ios\": {\"frameworks\": [\"UIKit\", \"Foundation\", \"CoreGraphics\", \"Security\", \"LocalAuthentication\", \"UserNotifications\", \"StoreKit\", \"Network\", \"CoreTelephony\", \"Contacts\", \"ContactsUI\", \"AuthenticationServices\"]},\n");
+    out.push_str("    \"ios\": {\"frameworks\": [\"UIKit\", \"Foundation\", \"CoreGraphics\", \"Security\", \"LocalAuthentication\", \"UserNotifications\", \"StoreKit\", \"Network\", \"CoreTelephony\", \"Contacts\", \"ContactsUI\", \"AuthenticationServices\", \"CoreMedia\", \"AVFoundation\", \"AudioToolbox\", \"CoreAudio\", \"MediaPlayer\", \"ImageIO\", \"CoreImage\", \"Vision\", \"CoreBluetooth\", \"BackgroundTasks\"], \"weak_frameworks\": [\"CoreHaptics\", \"CoreNFC\", \"CoreMotion\", \"UniformTypeIdentifiers\", \"PhotosUI\", \"Speech\"]},\n");
     out.push_str("    \"linux\": {\"libs\": [\"pthread\", \"dl\", \"m\"]},\n");
     out.push_str("    \"macos\": {\n");
-    out.push_str("      \"frameworks\": [\"Cocoa\", \"CoreServices\", \"Security\", \"StoreKit\", \"LocalAuthentication\", \"Contacts\", \"ContactsUI\", \"QuartzCore\", \"Carbon\", \"IOKit\", \"CoreGraphics\", \"ApplicationServices\", \"AVFoundation\", \"CoreMedia\", \"CoreVideo\", \"VideoToolbox\"],\n");
+    out.push_str("      \"frameworks\": [\"Cocoa\", \"CoreServices\", \"Security\", \"StoreKit\", \"LocalAuthentication\", \"Contacts\", \"ContactsUI\", \"QuartzCore\", \"Carbon\", \"IOKit\", \"CoreGraphics\", \"ApplicationServices\", \"AVFoundation\", \"CoreMedia\", \"CoreVideo\", \"VideoToolbox\", \"CoreImage\", \"Vision\", \"MediaPlayer\", \"ImageIO\", \"AudioToolbox\", \"CoreAudio\", \"CoreBluetooth\"],\n");
     out.push_str("      \"weak_frameworks\": [\"ServiceManagement\", \"ScreenCaptureKit\", \"UniformTypeIdentifiers\", \"Network\", \"AuthenticationServices\"]\n");
     out.push_str("    },\n");
     out.push_str("    \"windows\": {\"libs\": [\"user32\", \"shell32\", \"ole32\", \"oleaut32\", \"uuid\", \"comctl32\", \"dwmapi\", \"gdi32\", \"gdiplus\", \"crypt32\", \"advapi32\", \"version\", \"psapi\", \"shlwapi\", \"ws2_32\", \"d3d11\", \"dxgi\", \"windowsapp\", \"runtimeobject\", \"mfplat\", \"mfreadwrite\", \"mfuuid\", \"windowscodecs\"]}\n");

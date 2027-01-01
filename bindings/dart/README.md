@@ -84,6 +84,17 @@ Removing a listener skips queued callbacks that have not started; an active
 callback can finish its asynchronous work. Method callback parameters retain
 their documented thread requirements.
 
+Opening a menu can send a `MenuItemValidatingEvent` to each item so the app
+can update its state. Filter the event type before running a command, including
+when the menu opens from a tray icon.
+
+```dart
+final listenerId = menuItem.addListener((event) {
+  if (event is! MenuItemClickedEvent) return;
+  openSettings();
+});
+```
+
 ## Examples
 
 To try the [Flutter examples](https://github.com/libnativeapi/nativeapi/tree/main/examples), clone the repository with its submodules.
