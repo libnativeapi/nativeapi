@@ -20,7 +20,7 @@ fi
 if [[ ! -e "$resources/<clang-system-vfs-overlay>" ]]; then
   printf '%s\n' '{"version":0,"roots":[]}' > "$resources/<clang-system-vfs-overlay>"
 fi
-if [[ ! -f "$binding/Sources/CNativeAPI/core/include/nativeapi.h" ]]; then
+if [[ ! -f "$binding/../../core/include/nativeapi.h" ]]; then
   echo "Initialize the NativeAPI core submodule before building the Swift binding." >&2
   exit 1
 fi

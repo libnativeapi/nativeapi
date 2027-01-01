@@ -582,6 +582,9 @@ public static partial class Interop
     public static extern ulong native_window_add_listener(ulong self, WindowEventNativeCallback callback, IntPtr userData, ReleaseUserDataNativeCallback releaseUserData);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern ulong native_window_capture_content_image(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern ulong native_window_create();
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]

@@ -43,6 +43,11 @@
 #include "capi/screen_capturer_c.h"
 #include "capi/screen_recorder_c.h"
 #include "capi/audio_capturer_c.h"
+#include "capi/audio_session_c.h"
+#include "capi/audio_player_c.h"
+#include "capi/media_session_c.h"
+#include "capi/bluetooth_le_c.h"
+#include "capi/background_task_c.h"
 #include "capi/window_shape_c.h"
 #include "capi/window_shadow_c.h"
 #include "capi/view_c.h"
@@ -169,6 +174,13 @@ inline Value ToValue(const native_screen_recording_event_t& event);
 inline Value ToValue(const native_audio_capture_options_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_audio_capture_options_t* out, Arena& arena);
 inline Value ToValue(const native_audio_capture_event_t& event);
+inline Value ToValue(const native_audio_session_event_t& event);
+inline Value ToValue(const native_audio_player_event_t& event);
+inline Value ToValue(const native_now_playing_metadata_t& value);
+inline bool FromJs(napi_env env, napi_value value, native_now_playing_metadata_t* out, Arena& arena);
+inline Value ToValue(const native_media_session_event_t& event);
+inline Value ToValue(const native_ble_peripheral_event_t& event);
+inline Value ToValue(const native_ble_event_t& event);
 inline Value ToValue(const native_text_range_t& value);
 inline bool FromJs(napi_env env, napi_value value, native_text_range_t* out, Arena& arena);
 inline Value ToValue(const native_text_measure_options_t& value);
@@ -1663,6 +1675,129 @@ inline Value ToValue(const native_audio_capture_event_t& event) {
   return result;
 }
 
+inline Value ToValue(const native_audio_session_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_AUDIO_SESSION_EVENT_TYPE_INTERRUPTED:
+      result.Set("type", Value::String("interrupted"));
+      result.Set("interruptionType", Value::Number(static_cast<double>(event.data.interrupted.interruption_type)));
+      result.Set("shouldResume", Value::Bool(event.data.interrupted.should_resume));
+      break;
+    case NATIVE_AUDIO_SESSION_EVENT_TYPE_ROUTE_CHANGED:
+      result.Set("type", Value::String("routeChanged"));
+      result.Set("reason", Value::Number(static_cast<double>(event.data.route_changed.reason)));
+      result.Set("currentRoute", Value::Number(static_cast<double>(event.data.route_changed.current_route)));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_audio_player_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_AUDIO_PLAYER_EVENT_TYPE_STATE_CHANGED:
+      result.Set("type", Value::String("stateChanged"));
+      result.Set("state", Value::Number(static_cast<double>(event.data.state_changed.state)));
+      break;
+    case NATIVE_AUDIO_PLAYER_EVENT_TYPE_COMPLETED:
+      result.Set("type", Value::String("completed"));
+      break;
+    case NATIVE_AUDIO_PLAYER_EVENT_TYPE_FAILED:
+      result.Set("type", Value::String("failed"));
+      result.Set("message", Value::String(event.data.failed.message));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_now_playing_metadata_t& value) {
+  Value result = Value::Object();
+  result.Set("title", Value::String(value.title));
+  result.Set("artist", Value::String(value.artist));
+  result.Set("album", Value::String(value.album));
+  result.Set("durationSeconds", Value::Number(static_cast<double>(value.duration_seconds)));
+  result.Set("elapsedSeconds", Value::Number(static_cast<double>(value.elapsed_seconds)));
+  result.Set("playbackRate", Value::Number(static_cast<double>(value.playback_rate)));
+  result.Set("artwork", Value::BigInt(value.artwork));
+  return result;
+}
+
+inline bool FromJs(napi_env env, napi_value value, native_now_playing_metadata_t* out, Arena& arena) {
+  if (!ExpectObject(env, value, "NowPlayingMetadata")) return false;
+  napi_value field = nullptr;
+  if (!GetField(env, value, "title", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->title)) return false;
+  if (!GetField(env, value, "artist", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->artist)) return false;
+  if (!GetField(env, value, "album", &field)) return false;
+  if (field != nullptr && !GetString(env, field, arena, &out->album)) return false;
+  if (!GetField(env, value, "durationSeconds", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->duration_seconds)) return false;
+  if (!GetField(env, value, "elapsedSeconds", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->elapsed_seconds)) return false;
+  if (!GetField(env, value, "playbackRate", &field)) return false;
+  if (field != nullptr && !GetNumber(env, field, &out->playback_rate)) return false;
+  if (!GetOptionalField(env, value, "artwork", &field)) return false;
+  if (field != nullptr && !GetHandle(env, field, &out->artwork)) return false;
+  return true;
+}
+
+inline Value ToValue(const native_media_session_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_MEDIA_SESSION_EVENT_TYPE_MEDIA_REMOTE_COMMAND:
+      result.Set("type", Value::String("mediaRemoteCommand"));
+      result.Set("command", Value::Number(static_cast<double>(event.data.media_remote_command.command)));
+      result.Set("seekPositionSeconds", Value::Number(static_cast<double>(event.data.media_remote_command.seek_position_seconds)));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_ble_peripheral_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_BLE_PERIPHERAL_EVENT_TYPE_BLE_CONNECTION_STATE_CHANGED:
+      result.Set("type", Value::String("bleConnectionStateChanged"));
+      result.Set("state", Value::Number(static_cast<double>(event.data.ble_connection_state_changed.state)));
+      break;
+    case NATIVE_BLE_PERIPHERAL_EVENT_TYPE_BLE_CHARACTERISTIC_CHANGED:
+      result.Set("type", Value::String("bleCharacteristicChanged"));
+      result.Set("serviceUuid", Value::String(event.data.ble_characteristic_changed.service_uuid));
+      result.Set("characteristicUuid", Value::String(event.data.ble_characteristic_changed.characteristic_uuid));
+      result.Set("valueBase64", Value::String(event.data.ble_characteristic_changed.value_base64));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
+inline Value ToValue(const native_ble_event_t& event) {
+  Value result = Value::Object();
+  switch (event.type) {
+    case NATIVE_BLE_EVENT_TYPE_STATE_CHANGED:
+      result.Set("type", Value::String("stateChanged"));
+      result.Set("state", Value::Number(static_cast<double>(event.data.state_changed.state)));
+      break;
+    case NATIVE_BLE_EVENT_TYPE_PERIPHERAL_DISCOVERED:
+      result.Set("type", Value::String("peripheralDiscovered"));
+      result.Set("peripheral", Value::BigInt(event.data.peripheral_discovered.peripheral));
+      result.Set("rssi", Value::Number(static_cast<double>(event.data.peripheral_discovered.rssi)));
+      result.Set("serviceUuids", CopyStringList(event.data.peripheral_discovered.service_uuids));
+      break;
+    default:
+      return Value::Null();
+  }
+  return result;
+}
+
 inline Value ToValue(const native_text_range_t& value) {
   Value result = Value::Object();
   result.Set("start", Value::Number(static_cast<double>(value.start)));
@@ -2916,6 +3051,18 @@ inline Value ToValue(const native_application_event_t& event) {
     case NATIVE_APPLICATION_EVENT_TYPE_RUNNING_APPLICATION_TERMINATED:
       result.Set("type", Value::String("runningApplicationTerminated"));
       result.Set("application", Value::BigInt(event.data.running_application_terminated.application));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_LIFECYCLE_PHASE_CHANGED:
+      result.Set("type", Value::String("lifecyclePhaseChanged"));
+      result.Set("phase", Value::Number(static_cast<double>(event.data.lifecycle_phase_changed.phase)));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_MEMORY_WARNING:
+      result.Set("type", Value::String("memoryWarning"));
+      result.Set("level", Value::Number(static_cast<double>(event.data.memory_warning.level)));
+      break;
+    case NATIVE_APPLICATION_EVENT_TYPE_LOCALE_CHANGED:
+      result.Set("type", Value::String("localeChanged"));
+      result.Set("locale", Value::String(event.data.locale_changed.locale));
       break;
     default:
       return Value::Null();

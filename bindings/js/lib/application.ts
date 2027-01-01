@@ -38,6 +38,20 @@ export const SystemSessionChangeReason = {
 } as const;
 export type SystemSessionChangeReason = (typeof SystemSessionChangeReason)[keyof typeof SystemSessionChangeReason];
 
+export const ApplicationLifecyclePhase = {
+  Active: 0,
+  Inactive: 1,
+  Background: 2,
+} as const;
+export type ApplicationLifecyclePhase = (typeof ApplicationLifecyclePhase)[keyof typeof ApplicationLifecyclePhase];
+
+export const MemoryPressureLevel = {
+  Moderate: 0,
+  Low: 1,
+  Critical: 2,
+} as const;
+export type MemoryPressureLevel = (typeof MemoryPressureLevel)[keyof typeof MemoryPressureLevel];
+
 export interface ApplicationMetadata {
   identifier: string;
   name: string;
@@ -62,7 +76,10 @@ export type ApplicationEvent =
   | { type: "systemShutdown"; shutdownReason: SystemShutdownReason }
   | { type: "systemSessionChanged"; sessionChangeReason: SystemSessionChangeReason; sessionId: number }
   | { type: "runningApplicationLaunched"; application: RunningApplication | null }
-  | { type: "runningApplicationTerminated"; application: RunningApplication | null };
+  | { type: "runningApplicationTerminated"; application: RunningApplication | null }
+  | { type: "lifecyclePhaseChanged"; phase: ApplicationLifecyclePhase }
+  | { type: "memoryWarning"; level: MemoryPressureLevel }
+  | { type: "localeChanged"; locale: string | null };
 
 /** A native RunningApplication, held through an owned handle. */
 export class RunningApplication extends NativeObject {
@@ -166,6 +183,10 @@ export class Application {
     return native.native_application_is_active();
   }
 
+  static getLifecyclePhase(): ApplicationLifecyclePhase {
+    return native.native_application_get_lifecycle_phase();
+  }
+
   static deactivate(): boolean {
     return native.native_application_deactivate();
   }
@@ -182,12 +203,20 @@ export class Application {
     return native.native_application_set_badge_label(label);
   }
 
+  static getBadgeLabel(): string {
+    return native.native_application_get_badge_label();
+  }
+
   static setBrightness(brightness: Brightness): boolean {
     return native.native_application_set_brightness(brightness);
   }
 
   static getSystemBrightness(): Brightness {
     return native.native_application_get_system_brightness();
+  }
+
+  static getSystemLocale(): string {
+    return native.native_application_get_system_locale();
   }
 
   static setMenuBar(menu: Menu | null): boolean {

@@ -5,9 +5,12 @@
 //! which hops to the UI thread first. Single-threaded WASI releases directly:
 //! a wasm32 pointer cannot carry a 64-bit handle. Callback closures travel through a
 //! retained `CallbackBox` released by the C ABI's `release_user_data` hook.
+use std::collections::BTreeSet;
 use std::fmt::Write;
-use std::path::Path;
+use std::fs;
+use std::path::{Path, PathBuf};
 
+use anyhow::{bail, Context, Result};
 use heck::{ToLowerCamelCase, ToShoutySnakeCase, ToSnakeCase, ToUpperCamelCase};
 
 use codegen_shared::ir::{
@@ -96,6 +99,160 @@ fn swift_module_preamble(uses_bytes: bool) -> String {
     }
     emit!(out);
     out
+}
+
+const SWIFT_PLATFORM_TARGETS: &[(&str, &str)] = &[
+    ("macos", "CNativeAPIPlatformMacOS"),
+    ("ios", "CNativeAPIPlatformIOS"),
+    ("linux", "CNativeAPIPlatformLinux"),
+    ("windows", "CNativeAPIPlatformWindows"),
+    ("wasi", "CNativeAPIPlatformWASI"),
+    ("android", "CNativeAPIPlatformAndroid"),
+];
+
+fn collect_sorted_files(dir: &Path, allowed_exts: Option<&[&str]>) -> Vec<String> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut names = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        if let Some(exts) = allowed_exts {
+            let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            if !exts.contains(&ext) {
+                continue;
+            }
+        }
+        if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+            if !name.starts_with('.') {
+                names.push(name.to_string());
+            }
+        }
+    }
+    names.sort();
+    names
+}
+
+/// Generates thin per-file forwarding translation units under
+/// `Sources/CNativeAPI*/CoreSources/` and mirrored WASI compatibility headers
+/// under `WasiCompat/` so SwiftPM compiles `core/src` without POSIX symlinks
+/// (allowing stock Windows Git checkouts without Developer Mode or `mklink /J`).
+pub fn generate_c_shims(src_dir: &Path, swift_repo: &Path) -> Vec<GeneratedFile> {
+    let mut out = Vec::new();
+    let sources_root = swift_repo.join("Sources");
+    let common_root = sources_root.join("CNativeAPI").join("CoreSources");
+
+    for name in collect_sorted_files(src_dir, Some(&["cpp", "c"])) {
+        out.push(GeneratedFile {
+            path: common_root.join(&name),
+            contents: format!("{BANNER}#include \"../../../../../core/src/{name}\"\n"),
+        });
+    }
+    for subdir in ["foundation", "capi"] {
+        for name in collect_sorted_files(&src_dir.join(subdir), Some(&["cpp", "c"])) {
+            out.push(GeneratedFile {
+                path: common_root.join(subdir).join(&name),
+                contents: format!("{BANNER}#include \"../../../../../../core/src/{subdir}/{name}\"\n"),
+            });
+        }
+    }
+
+    for (os, target_name) in SWIFT_PLATFORM_TARGETS {
+        let plat_src_dir = src_dir.join("platform").join(os);
+        let target_core_root = sources_root.join(target_name).join("CoreSources");
+        for name in collect_sorted_files(&plat_src_dir, Some(&["cpp", "mm", "c"])) {
+            out.push(GeneratedFile {
+                path: target_core_root.join(&name),
+                contents: format!("{BANNER}#include \"../../../../../core/src/platform/{os}/{name}\"\n"),
+            });
+        }
+    }
+
+    let wasi_compat_src = src_dir.join("platform").join("wasi").join("compat");
+    for name in collect_sorted_files(&wasi_compat_src, None) {
+        if let Ok(raw) = fs::read_to_string(wasi_compat_src.join(&name)) {
+            let normalized = raw.replace("\r\n", "\n");
+            let contents = format!("{BANNER}{normalized}");
+            for target_name in ["CNativeAPI", "CNativeAPIPlatformWASI"] {
+                out.push(GeneratedFile {
+                    path: sources_root.join(target_name).join("WasiCompat").join(&name),
+                    contents: contents.clone(),
+                });
+            }
+        }
+    }
+
+    out
+}
+
+fn collect_existing_files_recursive(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_existing_files_recursive(&path, out);
+        } else if path.is_file() {
+            out.push(path);
+        }
+    }
+}
+
+/// Removes (or, in `--check` mode, reports) stale generated shim files whose
+/// upstream `core/src` files no longer exist.
+pub fn prune_or_check_stale_c_shims(
+    swift_repo: &Path,
+    generated: &[GeneratedFile],
+    check: bool,
+) -> Result<()> {
+    let expected: BTreeSet<PathBuf> = generated.iter().map(|f| f.path.clone()).collect();
+    let sources_root = swift_repo.join("Sources");
+
+    let mut roots = vec![
+        sources_root.join("CNativeAPI").join("CoreSources"),
+        sources_root.join("CNativeAPI").join("WasiCompat"),
+        sources_root.join("CNativeAPIPlatformWASI").join("WasiCompat"),
+    ];
+    for (_, target_name) in SWIFT_PLATFORM_TARGETS {
+        roots.push(sources_root.join(target_name).join("CoreSources"));
+    }
+
+    let mut existing = Vec::new();
+    for root in roots {
+        collect_existing_files_recursive(&root, &mut existing);
+    }
+    existing.sort();
+
+    let mut stale = Vec::new();
+    for path in existing {
+        if expected.contains(&path) {
+            continue;
+        }
+        let Ok(contents) = fs::read_to_string(&path) else {
+            continue;
+        };
+        if !contents.starts_with("// AUTO-GENERATED. DO NOT EDIT.") {
+            continue;
+        }
+        if check {
+            stale.push(path);
+        } else {
+            fs::remove_file(&path)
+                .with_context(|| format!("failed to remove stale shim {}", path.display()))?;
+        }
+    }
+
+    if !stale.is_empty() {
+        for path in &stale {
+            eprintln!("error: {} is stale (source removed from core/src)", path.display());
+        }
+        bail!("{} stale Swift C shim file(s) found", stale.len());
+    }
+    Ok(())
 }
 
 /// Swift has one namespace per module, so anything shared between generated
@@ -1956,5 +2113,86 @@ mod tests {
     fn modifier_key_is_an_option_set() {
         assert!(is_option_set("ModifierKey"));
         assert!(!is_option_set("TitleBarStyle"));
+    }
+
+    #[test]
+    fn c_shims_mirror_core_sources_without_symlinks() {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let tmp = std::env::temp_dir().join(format!("nativeapi-swift-shims-{unique}"));
+        let src_dir = tmp.join("core/src");
+        let swift_repo = tmp.join("bindings/swift");
+        fs::create_dir_all(src_dir.join("foundation")).unwrap();
+        fs::create_dir_all(src_dir.join("capi")).unwrap();
+        fs::create_dir_all(src_dir.join("platform/macos")).unwrap();
+        fs::create_dir_all(src_dir.join("platform/windows")).unwrap();
+        fs::create_dir_all(src_dir.join("platform/wasi/compat")).unwrap();
+
+        fs::write(src_dir.join("window.cpp"), "").unwrap();
+        fs::write(src_dir.join("foundation/color.cpp"), "").unwrap();
+        fs::write(src_dir.join("capi/window_c.cpp"), "").unwrap();
+        fs::write(src_dir.join("platform/macos/window_macos.mm"), "").unwrap();
+        fs::write(src_dir.join("platform/windows/window_windows.cpp"), "").unwrap();
+        fs::write(src_dir.join("platform/wasi/compat/mutex"), "#pragma once\n").unwrap();
+
+        let files = generate_c_shims(&src_dir, &swift_repo);
+        let by_rel: std::collections::BTreeMap<String, String> = files
+            .iter()
+            .map(|f| {
+                (
+                    f.path
+                        .strip_prefix(&swift_repo)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/"),
+                    f.contents.clone(),
+                )
+            })
+            .collect();
+
+        assert_eq!(
+            by_rel.get("Sources/CNativeAPI/CoreSources/window.cpp").unwrap(),
+            &format!("{BANNER}#include \"../../../../../core/src/window.cpp\"\n")
+        );
+        assert_eq!(
+            by_rel
+                .get("Sources/CNativeAPI/CoreSources/foundation/color.cpp")
+                .unwrap(),
+            &format!("{BANNER}#include \"../../../../../../core/src/foundation/color.cpp\"\n")
+        );
+        assert_eq!(
+            by_rel
+                .get("Sources/CNativeAPI/CoreSources/capi/window_c.cpp")
+                .unwrap(),
+            &format!("{BANNER}#include \"../../../../../../core/src/capi/window_c.cpp\"\n")
+        );
+        assert_eq!(
+            by_rel
+                .get("Sources/CNativeAPIPlatformMacOS/CoreSources/window_macos.mm")
+                .unwrap(),
+            &format!("{BANNER}#include \"../../../../../core/src/platform/macos/window_macos.mm\"\n")
+        );
+        assert_eq!(
+            by_rel
+                .get("Sources/CNativeAPIPlatformWindows/CoreSources/window_windows.cpp")
+                .unwrap(),
+            &format!(
+                "{BANNER}#include \"../../../../../core/src/platform/windows/window_windows.cpp\"\n"
+            )
+        );
+        assert_eq!(
+            by_rel.get("Sources/CNativeAPI/WasiCompat/mutex").unwrap(),
+            &format!("{BANNER}#pragma once\n")
+        );
+        assert_eq!(
+            by_rel
+                .get("Sources/CNativeAPIPlatformWASI/WasiCompat/mutex")
+                .unwrap(),
+            &format!("{BANNER}#pragma once\n")
+        );
+
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

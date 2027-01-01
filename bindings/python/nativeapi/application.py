@@ -45,6 +45,18 @@ class SystemSessionChangeReason(enum.IntEnum):
     REMOTE_CONTROL = 9
 
 
+class ApplicationLifecyclePhase(enum.IntEnum):
+    ACTIVE = 0
+    INACTIVE = 1
+    BACKGROUND = 2
+
+
+class MemoryPressureLevel(enum.IntEnum):
+    MODERATE = 0
+    LOW = 1
+    CRITICAL = 2
+
+
 @dataclass
 class ApplicationMetadata:
     identifier: str = ""
@@ -122,6 +134,13 @@ class ApplicationEvent:
         if raw.type == 11:
             data = raw.data.running_application_terminated
             return RunningApplicationTerminatedEvent(RunningApplication._borrowed(data.application))
+        if raw.type == 12:
+            data = raw.data.lifecycle_phase_changed
+            return ApplicationLifecyclePhaseChangedEvent(_rt.to_enum(ApplicationLifecyclePhase, data.phase))
+        if raw.type == 13:
+            return ApplicationMemoryWarningEvent(_rt.to_enum(MemoryPressureLevel, raw.data.memory_warning.level))
+        if raw.type == 14:
+            return ApplicationLocaleChangedEvent(_rt.decode(raw.data.locale_changed.locale))
         return None
 
 
@@ -185,6 +204,21 @@ class RunningApplicationLaunchedEvent(ApplicationEvent):
 @dataclass(frozen=True)
 class RunningApplicationTerminatedEvent(ApplicationEvent):
     application: RunningApplication | None
+
+
+@dataclass(frozen=True)
+class ApplicationLifecyclePhaseChangedEvent(ApplicationEvent):
+    phase: ApplicationLifecyclePhase
+
+
+@dataclass(frozen=True)
+class ApplicationMemoryWarningEvent(ApplicationEvent):
+    level: MemoryPressureLevel
+
+
+@dataclass(frozen=True)
+class ApplicationLocaleChangedEvent(ApplicationEvent):
+    locale: str
 
 
 class RunningApplication(_rt.NativeObject):
@@ -329,6 +363,11 @@ class Application:
         return raw
 
     @staticmethod
+    def get_lifecycle_phase() -> ApplicationLifecyclePhase:
+        raw = _C.native_application_get_lifecycle_phase()
+        return _rt.to_enum(ApplicationLifecyclePhase, raw)
+
+    @staticmethod
     def deactivate() -> bool:
         raw = _C.native_application_deactivate()
         return raw
@@ -349,6 +388,11 @@ class Application:
         return raw
 
     @staticmethod
+    def get_badge_label() -> str:
+        raw = _C.native_application_get_badge_label()
+        return _rt.take_str(raw)
+
+    @staticmethod
     def set_brightness(brightness: _window.Brightness) -> bool:
         raw = _C.native_application_set_brightness(int(brightness))
         return raw
@@ -357,6 +401,11 @@ class Application:
     def get_system_brightness() -> _window.Brightness:
         raw = _C.native_application_get_system_brightness()
         return _rt.to_enum(_window.Brightness, raw)
+
+    @staticmethod
+    def get_system_locale() -> str:
+        raw = _C.native_application_get_system_locale()
+        return _rt.take_str(raw)
 
     @staticmethod
     def set_menu_bar(menu: _menu.Menu | None) -> bool:

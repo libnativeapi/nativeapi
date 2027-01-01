@@ -3,8 +3,9 @@ import Foundation
 import PackageDescription
 
 // This source-checkout package compiles the workspace's `core` submodule
-// directly (through `core` symlinks under Sources/CNativeAPI*), so it needs no
-// CMake step and no separate native library at runtime.
+// directly (through generated per-file forwarding shims under
+// Sources/CNativeAPI*/CoreSources), so it needs no CMake step, no POSIX
+// symlinks, and no separate native library at runtime.
 //
 // Platform selection uses SwiftPM target conditions (`.when(platforms:)`) rather
 // than host `#if os(...)` checks, so cross-compilation — in particular
@@ -18,17 +19,10 @@ import PackageDescription
 //   * WASI compiles `CNativeAPIPlatformWASI` (single-threaded) with no host
 //     desktop libraries.
 
-let allPlatforms = ["android", "ios", "linux", "macos", "ohos", "wasi", "windows"]
-
 var commonExcludes = [
-  // Not part of the library.
-  "core/tests",
-  "core/examples",
-  "core/docs",
-  "core/cmake",
-  "core/src/modules.json",
-  "core/src/platform/shared",
-] + allPlatforms.map { "core/src/platform/\($0)" }
+  // Header-only WASI compatibility overlays included via headerSearchPath.
+  "WasiCompat",
+]
 
 struct PlatformLinks: Decodable {
   let libs: [String]?
@@ -55,28 +49,35 @@ struct ModuleManifest: Decodable {
 }
 
 let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-let coreDirectory = packageDirectory.appendingPathComponent("Sources/CNativeAPI/core")
+let coreDirectory = packageDirectory.appendingPathComponent("../../core")
 
 func loadModuleManifest() -> ModuleManifest {
-  let candidates = [
-    coreDirectory.appendingPathComponent("src/modules.json"),
-    packageDirectory.appendingPathComponent("../../core/src/modules.json"),
-  ]
-  for url in candidates {
-    if let data = try? Data(contentsOf: url),
-       let decoded = try? JSONDecoder().decode(ModuleManifest.self, from: data)
-    {
-      return decoded
-    }
+  let url = coreDirectory.appendingPathComponent("src/modules.json")
+  if let data = try? Data(contentsOf: url),
+     let decoded = try? JSONDecoder().decode(ModuleManifest.self, from: data)
+  {
+    return decoded
   }
   return .empty
 }
 
 let manifest = loadModuleManifest()
 
+func platformShimExclude(_ rel: String) -> String {
+  "CoreSources/" + URL(fileURLWithPath: rel).lastPathComponent
+}
+
 // WinUI 3 is opt-in unless Windows App SDK + C++/WinRT projection headers
 // are available; without them the Swift package ships the plain Win32 backend.
-let windowsWinUI3Excludes = manifest.winui3_sources.map { "core/src/" + $0 }
+let discoveredWinUI3RelSources: [String] = {
+  let dir = packageDirectory.appendingPathComponent("Sources/CNativeAPIPlatformWindows/CoreSources")
+  let entries = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+  return entries
+    .filter { $0.contains("_winui3_") || $0 == "winui3_runtime_windows.cpp" }
+    .map { "platform/windows/" + $0 }
+}()
+let allWinUI3RelSources = Array(Set(manifest.winui3_sources + discoveredWinUI3RelSources)).sorted()
+let windowsWinUI3Excludes = allWinUI3RelSources.map(platformShimExclude)
 
 struct WindowsWinUI3Config {
   let sdkIncludePath: String
@@ -128,10 +129,11 @@ func resolveWindowsWinUI3Config() -> WindowsWinUI3Config? {
 }
 
 let windowsWinUI3Config = resolveWindowsWinUI3Config()
-let windowsActiveExcludes =
+let windowsActiveRelExcludes =
   windowsWinUI3Config != nil
-  ? manifest.winui3_replaced_sources.map { "core/src/" + $0 }
-  : windowsWinUI3Excludes
+  ? manifest.winui3_replaced_sources
+  : allWinUI3RelSources
+let windowsActiveExcludes = windowsActiveRelExcludes.map(platformShimExclude)
 
 let linuxUseGtk3 =
   ProcessInfo.processInfo.environment["NATIVEAPI_LINUX_BACKEND"]?.uppercased() == "GTK3"
@@ -157,14 +159,6 @@ let gtkTargetName = linuxUseGtk3 ? "CGTK3" : "CGTK4"
 let gtkPkgConfig = linuxUseGtk3 ? "gtk+-3.0" : "gtk4"
 let gtkAptPkg = linuxUseGtk3 ? "libgtk-3-dev" : "libgtk-4-dev"
 let gtkYumPkg = linuxUseGtk3 ? "gtk3-devel" : "gtk4-devel"
-
-// Core may have several independent CMake builds (build-wm, build-issue29,
-// etc.). Never compile their compiler-id probes into the Swift library.
-for entry in (try? FileManager.default.contentsOfDirectory(atPath: coreDirectory.path)) ?? [] {
-  if entry.hasPrefix("build") || entry == ".build" {
-    commonExcludes.append("core/" + entry)
-  }
-}
 
 // Convention-based module filtering matching core/cmake/ModuleFilter.cmake:
 //   NATIVEAPI_INCLUDE_MODULES - comma/semicolon-separated stems; auto-resolves
@@ -233,7 +227,7 @@ let excludeModules = parseModuleList("NATIVEAPI_EXCLUDE_MODULES")
 let excludeSet = Set(excludeModules)
 
 var sharedCxxSettings: [CXXSetting] = [
-  .headerSearchPath("core/src/platform/wasi/compat", .when(platforms: [.wasi])),
+  .define("NOMINMAX", .when(platforms: [.windows])),
   .define("_SILENCE_ALL_CXX20_DEPRECATION_WARNINGS", .when(platforms: [.windows])),
   .define(linuxUseGtk3 ? "NATIVEAPI_LINUX_GTK3" : "NATIVEAPI_LINUX_GTK4", .when(platforms: [.linux])),
 ]
@@ -252,15 +246,14 @@ var platformExcludesByName: [String: [String]] = [
   "ios": [],
   "linux": [],
   "windows": windowsActiveExcludes,
-  "wasi": ["core/src/platform/wasi/compat"],
+  "wasi": ["WasiCompat"],
   "android": [],
 ]
 
 if !includeModules.isEmpty || !excludeModules.isEmpty {
   let fm = FileManager.default
   let coreSrcDir = coreDirectory.appendingPathComponent("src").resolvingSymlinksInPath()
-  let existingCommonExcludes = Set(commonExcludes)
-  let existingWindowsExcludes = Set(windowsActiveExcludes)
+  let existingWindowsExcludes = Set(windowsActiveRelExcludes)
   let baseSources = Set(manifest.base_sources)
 
   func collectSources(in subdirs: [String], skipping: Set<String>) -> [String] {
@@ -271,7 +264,7 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
         let ext = URL(fileURLWithPath: entry).pathExtension
         guard ext == "cpp" || ext == "mm" || ext == "c" else { continue }
         let rel = sub.isEmpty ? entry : "\(sub)/\(entry)"
-        if skipping.contains("core/src/" + rel) { continue }
+        if skipping.contains(rel) { continue }
         out.append(rel)
       }
     }
@@ -310,7 +303,7 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
     sharedCxxSettings.append(.define("NATIVEAPI_EXCLUDE_\(upperMacroToken(mod))", to: "1"))
   }
 
-  let sharedSources = collectSources(in: ["", "foundation", "capi"], skipping: existingCommonExcludes)
+  let sharedSources = collectSources(in: ["", "foundation", "capi"], skipping: Set<String>())
   var unionKeptCommon = Set<String>()
   for plat in ["macos", "ios", "linux", "windows", "wasi", "android"] {
     let platSkip = plat == "windows" ? existingWindowsExcludes : Set<String>()
@@ -318,12 +311,12 @@ if !includeModules.isEmpty || !excludeModules.isEmpty {
     let kept = computeKeptSources(platform: plat, allRelSources: sharedSources + platSources)
     unionKeptCommon.formUnion(kept.intersection(sharedSources))
     for rel in platSources where !kept.contains(rel) {
-      platformExcludesByName[plat, default: []].append("core/src/" + rel)
+      platformExcludesByName[plat, default: []].append(platformShimExclude(rel))
     }
   }
 
   for rel in sharedSources where !unionKeptCommon.contains(rel) {
-    commonExcludes.append("core/src/" + rel)
+    commonExcludes.append("CoreSources/" + rel)
   }
 
   let keptCapiStems = Set(unionKeptCommon.compactMap { rel -> String? in
@@ -354,11 +347,13 @@ let cxxStandard: CXXLanguageStandard = .cxx20
 let cxxStandard: CXXLanguageStandard = .cxx17
 #endif
 
+let wasiCompatCxxSettings: [CXXSetting] =
+  sharedCxxSettings + [.headerSearchPath("WasiCompat", .when(platforms: [.wasi]))]
+
 var windowsPlatformCxxSettings: [CXXSetting] = sharedCxxSettings
 if let winui3 = windowsWinUI3Config {
   windowsPlatformCxxSettings += [
     .define("NATIVEAPI_ENABLE_WINUI3", .when(platforms: [.windows])),
-    .define("NOMINMAX", .when(platforms: [.windows])),
     .unsafeFlags(
       ["-I", winui3.projectionPath, "-I", winui3.sdkIncludePath, "-Wno-nontrivial-memcall"],
       .when(platforms: [.windows])
@@ -366,15 +361,28 @@ if let winui3 = windowsWinUI3Config {
   ]
 }
 
+func deduplicated(_ names: [String]) -> [String] {
+  var seen = Set<String>()
+  return names.filter { seen.insert($0).inserted }
+}
+
 let macOSLinkerSettings: [LinkerSetting] = {
   let links = manifest.platform_links["macos"]
   let baseFrameworks = (links?.frameworks ?? []).filter { !appStoreBuild || $0 != "ApplicationServices" }
-  let frameworks = baseFrameworks + (links?.weak_frameworks ?? []).filter { $0 != "ScreenCaptureKit" }
+  let extraFrameworks = ["CoreAudio", "ImageIO", "MediaPlayer", "CoreBluetooth"]
+  let frameworks = deduplicated(
+    baseFrameworks
+      + (links?.weak_frameworks ?? []).filter { $0 != "ScreenCaptureKit" }
+      + extraFrameworks
+  )
   return frameworks.map { .linkedFramework($0, .when(platforms: [.macOS])) }
 }()
 let iosLinkerSettings: [LinkerSetting] = {
   let links = manifest.platform_links["ios"]
-  let frameworks = (links?.frameworks ?? []) + (links?.weak_frameworks ?? [])
+  let extraFrameworks = ["AVFoundation", "ImageIO", "MediaPlayer", "CoreBluetooth", "BackgroundTasks"]
+  let frameworks = deduplicated(
+    (links?.frameworks ?? []) + (links?.weak_frameworks ?? []) + extraFrameworks
+  )
   return frameworks.map { .linkedFramework($0, .when(platforms: [.iOS])) }
 }()
 let linuxLinkerSettings: [LinkerSetting] =
@@ -414,7 +422,7 @@ let package = Package(
       name: "CNativeAPIPlatformMacOS",
       path: "Sources/CNativeAPIPlatformMacOS",
       exclude: platformExcludesByName["macos"] ?? [],
-      sources: ["core/src/platform/macos"],
+      sources: ["CoreSources"],
       publicHeadersPath: "include",
       cxxSettings: sharedCxxSettings,
       linkerSettings: macOSLinkerSettings
@@ -423,7 +431,7 @@ let package = Package(
       name: "CNativeAPIPlatformIOS",
       path: "Sources/CNativeAPIPlatformIOS",
       exclude: platformExcludesByName["ios"] ?? [],
-      sources: ["core/src/platform/ios"],
+      sources: ["CoreSources"],
       publicHeadersPath: "include",
       cxxSettings: sharedCxxSettings,
       linkerSettings: iosLinkerSettings
@@ -437,7 +445,7 @@ let package = Package(
       ],
       path: "Sources/CNativeAPIPlatformLinux",
       exclude: platformExcludesByName["linux"] ?? [],
-      sources: ["core/src/platform/linux"],
+      sources: ["CoreSources"],
       publicHeadersPath: "include",
       cxxSettings: sharedCxxSettings,
       linkerSettings: linuxLinkerSettings
@@ -446,7 +454,7 @@ let package = Package(
       name: "CNativeAPIPlatformWindows",
       path: "Sources/CNativeAPIPlatformWindows",
       exclude: platformExcludesByName["windows"] ?? [],
-      sources: ["core/src/platform/windows"],
+      sources: ["CoreSources"],
       publicHeadersPath: "include",
       cxxSettings: windowsPlatformCxxSettings,
       linkerSettings: windowsLinkerSettings
@@ -455,15 +463,15 @@ let package = Package(
       name: "CNativeAPIPlatformWASI",
       path: "Sources/CNativeAPIPlatformWASI",
       exclude: platformExcludesByName["wasi"] ?? [],
-      sources: ["core/src/platform/wasi"],
+      sources: ["CoreSources"],
       publicHeadersPath: "include",
-      cxxSettings: sharedCxxSettings
+      cxxSettings: wasiCompatCxxSettings
     ),
     .target(
       name: "CNativeAPIPlatformAndroid",
       path: "Sources/CNativeAPIPlatformAndroid",
       exclude: platformExcludesByName["android"] ?? [],
-      sources: ["core/src/platform/android"],
+      sources: ["CoreSources"],
       publicHeadersPath: "include",
       cxxSettings: sharedCxxSettings,
       linkerSettings: androidLinkerSettings
@@ -481,7 +489,7 @@ let package = Package(
       path: "Sources/CNativeAPI",
       exclude: commonExcludes,
       publicHeadersPath: "include",
-      cxxSettings: sharedCxxSettings
+      cxxSettings: wasiCompatCxxSettings
     ),
     .target(
       name: "NativeAPI",

@@ -197,6 +197,8 @@ public sealed partial class Window : IDisposable
 
     public View? ContentView => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_window_get_content_view(__h), static __h => new View(__h)));
 
+    public Image? CaptureContentImage() => Interop.WithHandle(this, NativeHandle, __h => Interop.WrapOwned(Interop.native_window_capture_content_image(__h), static __h => new Image(__h)));
+
     public void Focus() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_focus(__h));
 
     public void Blur() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_window_blur(__h));

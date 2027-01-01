@@ -57,11 +57,10 @@ swift build
 swift test
 ```
 
-On Windows, enable Developer Mode for symlinks and prepare the source link
-before building (also works when Git checked it out as a plain text file):
+On Windows, default Git checkouts build directly without Developer Mode,
+POSIX symlinks, or manual `mklink /J` junctions:
 
 ```powershell
-./scripts/prepare-windows.ps1
 swift build
 swift test
 ```
@@ -288,10 +287,12 @@ From the workspace root:
 
 The generated files live in `Sources/NativeAPI/` (mirroring `core/src/`, so
 `foundation/geometry.h` becomes `Foundation/Geometry.swift`) and start with
-`AUTO-GENERATED. DO NOT EDIT.`. `Sources/NativeAPI/Support.swift` is generated
-as well. `Package.swift`, `Sources/CNativeAPI/include/nativeapi.h` (which
-imports the core's umbrella header; the core itself is reached through the
-`Sources/CNativeAPI/core` symlink), the tests and the examples are hand-written.
+`AUTO-GENERATED. DO NOT EDIT.`. `Sources/NativeAPI/Support.swift`, the thin
+per-file forwarding shims under `Sources/CNativeAPI*/CoreSources/`, and the
+mirrored WASI compatibility headers under `WasiCompat/` are generated as well.
+`Package.swift`, `Sources/CNativeAPI/include/nativeapi.h` (which includes
+`../../../../../core/include/nativeapi.h` directly without symlinks), the tests
+and the examples are hand-written.
 
 ## Contributing
 

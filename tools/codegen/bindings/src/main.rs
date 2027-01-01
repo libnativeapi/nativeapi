@@ -154,6 +154,7 @@ fn main() -> Result<()> {
     let src_dir_ref = &src_dir;
     let rust_repo_ref = args.rust.as_deref();
     let dart_repo_ref = args.dart.as_deref();
+    let swift_repo_ref = args.swift.as_deref();
     let dump_path_ref = args.dump_reference.as_deref();
     let api_ref_out_ref = args.api_reference.as_deref();
 
@@ -270,7 +271,11 @@ fn main() -> Result<()> {
                         subdir,
                     ));
                 }
-                out_files
+                let c_shims = match swift_repo_ref {
+                    Some(swift_repo) => swift::generate_c_shims(src_dir_ref, swift_repo),
+                    None => Vec::new(),
+                };
+                (out_files, c_shims)
             })
         });
 
@@ -334,14 +339,21 @@ fn main() -> Result<()> {
         files.extend(v);
     }
     files.extend(go_files);
-    if let Some(v) = swift_files {
-        files.extend(v);
+    let mut swift_c_shims = Vec::new();
+    if let Some((api_files, shims)) = swift_files {
+        files.extend(api_files);
+        swift_c_shims = shims;
+        files.extend(swift_c_shims.iter().cloned());
     }
     if let Some(res) = ref_result {
         files.extend(res?);
     }
 
-    write_files(&files, args.check)
+    write_files(&files, args.check)?;
+    if let Some(swift_repo) = args.swift.as_deref() {
+        swift::prune_or_check_stale_c_shims(swift_repo, &swift_c_shims, args.check)?;
+    }
+    Ok(())
 }
 
 /// Every binding's reference, by language id.

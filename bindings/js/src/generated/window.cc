@@ -67,6 +67,13 @@ napi_value Js_native_window_get_content_view(napi_env env, napi_callback_info in
   return Value::BigInt(result).ToJs(env);
 }
 
+napi_value Js_native_window_capture_content_image(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  auto result = OnMainThread([&] { return native_window_capture_content_image(self); });
+  return Value::BigInt(result).ToJs(env);
+}
+
 napi_value Js_native_window_focus(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -1361,6 +1368,7 @@ void RegisterWindow(napi_env env, napi_value exports) {
   Export(env, exports, "native_window_get_id", Js_native_window_get_id);
   Export(env, exports, "native_window_get_native_number", Js_native_window_get_native_number);
   Export(env, exports, "native_window_get_content_view", Js_native_window_get_content_view);
+  Export(env, exports, "native_window_capture_content_image", Js_native_window_capture_content_image);
   Export(env, exports, "native_window_focus", Js_native_window_focus);
   Export(env, exports, "native_window_blur", Js_native_window_blur);
   Export(env, exports, "native_window_is_focused", Js_native_window_is_focused);

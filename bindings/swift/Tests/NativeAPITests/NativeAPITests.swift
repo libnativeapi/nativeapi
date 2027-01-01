@@ -296,4 +296,72 @@ final class NativeAPITests: XCTestCase {
     )
     XCTAssertFalse(capturer.isActive)
   }
+
+  #if os(macOS)
+    @MainActor
+    func testWindowCaptureContentImage() throws {
+      _ = NSApplication.shared
+
+      // 1. Offscreen NSWindow hosting a SwiftUI view (no Screen Recording permission needed).
+      try autoreleasepool {
+        let nsWindow = NSWindow(
+          contentRect: NSRect(x: 0, y: 0, width: 200, height: 120),
+          styleMask: [.borderless],
+          backing: .buffered,
+          defer: false
+        )
+        nsWindow.isReleasedWhenClosed = false
+        nsWindow.contentView = NSHostingView(
+          rootView: SwiftUI.Color.blue.frame(width: 200, height: 120)
+        )
+
+        let native = try XCTUnwrap(
+          Window.createWithNativeWindow(Unmanaged.passUnretained(nsWindow).toOpaque()))
+        defer { native.dispose() }
+
+        let image = try XCTUnwrap(native.captureContentImage())
+        defer { image.dispose() }
+        XCTAssertGreaterThanOrEqual(image.size.width, 200)
+        XCTAssertGreaterThanOrEqual(image.size.height, 120)
+        let rgba = image.decodeOrientedRgba(0)
+        XCTAssertGreaterThanOrEqual(rgba.width, 200)
+        XCTAssertGreaterThanOrEqual(rgba.height, 120)
+        XCTAssertFalse(rgba.pixels.isEmpty)
+
+        nsWindow.close()
+        XCTAssertNil(native.captureContentImage())
+      }
+
+      // 2. NativeAPI-created Window with a NativeAPI View child.
+      try autoreleasepool {
+        let window = try XCTUnwrap(Window.create())
+        defer { window.dispose() }
+        window.setContentSize(Size(width: 160, height: 100))
+        let root = try XCTUnwrap(window.contentView)
+        defer { root.dispose() }
+        let child = try XCTUnwrap(View.create())
+        defer { child.dispose() }
+        child.setFrame(Rectangle(x: 0, y: 0, width: 160, height: 100))
+        child.setBackgroundColor(NativeAPI.Color.fromRgba(220, green: 40, blue: 30, alpha: 255))
+        root.addSubview(child)
+
+        let image = try XCTUnwrap(window.captureContentImage())
+        defer { image.dispose() }
+        XCTAssertGreaterThanOrEqual(image.size.width, 160)
+        XCTAssertGreaterThanOrEqual(image.size.height, 100)
+      }
+    }
+  #elseif os(Windows)
+    func testWindowCaptureContentImage() throws {
+      let window = try XCTUnwrap(Window.create())
+      defer { window.dispose() }
+      window.setContentSize(Size(width: 180, height: 120))
+      window.setBackgroundColor(NativeAPI.Color.fromRgba(220, green: 40, blue: 30, alpha: 255))
+      window.show()
+      let image = try XCTUnwrap(window.captureContentImage())
+      defer { image.dispose() }
+      XCTAssertGreaterThan(image.size.width, 0)
+      XCTAssertGreaterThan(image.size.height, 0)
+    }
+  #endif
 }

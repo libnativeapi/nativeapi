@@ -3,6 +3,17 @@
 
 import { native } from "./runtime.ts";
 
+export const DeviceFormFactor = {
+  Unknown: 0,
+  Desktop: 1,
+  Phone: 2,
+  Tablet: 3,
+  Foldable: 4,
+  Wearable: 5,
+  Tv: 6,
+} as const;
+export type DeviceFormFactor = (typeof DeviceFormFactor)[keyof typeof DeviceFormFactor];
+
 export class DeviceInfo {
   private constructor() {}
 
@@ -24,6 +35,14 @@ export class DeviceInfo {
 
   static getOsVersion(): string {
     return native.native_device_info_get_os_version();
+  }
+
+  static getOsApiLevel(): number {
+    return native.native_device_info_get_os_api_level();
+  }
+
+  static getFormFactor(): DeviceFormFactor {
+    return native.native_device_info_get_form_factor();
   }
 
   static getKernelVersion(): string {
