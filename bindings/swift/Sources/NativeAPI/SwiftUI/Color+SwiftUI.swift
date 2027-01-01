@@ -1,4 +1,4 @@
-#if canImport(SwiftUI) && !NATIVEAPI_EXCLUDE_COLOR
+#if (os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)) && canImport(SwiftUI) && !NATIVEAPI_EXCLUDE_COLOR
   import SwiftUI
   #if os(macOS)
     import AppKit

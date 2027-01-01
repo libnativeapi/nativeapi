@@ -1,5 +1,5 @@
 #if !NATIVEAPI_EXCLUDE_ACCESSIBILITY_MANAGER
-  #if canImport(Darwin)
+  #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
     import Darwin
   #endif
 
@@ -77,7 +77,7 @@
       if #available(macOS 13.0, iOS 16.0, tvOS 16.0, watchOS 9.0, *) {
         return ContinuousClock.now
       }
-      #if canImport(Darwin)
+      #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
         return clock_gettime_nsec_np(CLOCK_UPTIME_RAW)
       #else
         return UInt64(0)

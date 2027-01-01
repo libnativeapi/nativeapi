@@ -1,5 +1,5 @@
 #if !NATIVEAPI_EXCLUDE_WINDOW && !NATIVEAPI_EXCLUDE_VIEW && !NATIVEAPI_EXCLUDE_KEYBOARD
-  #if canImport(Darwin)
+  #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
     import Foundation
   #endif
 
@@ -262,7 +262,7 @@
       )
     }
 
-    #if canImport(Darwin)
+    #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
       private nonisolated func stopFromEvent() {
         if Thread.isMainThread {
           MainActor.assumeIsolated {
