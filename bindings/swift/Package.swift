@@ -379,7 +379,29 @@ let macOSLinkerSettings: [LinkerSetting] = {
 }()
 let iosLinkerSettings: [LinkerSetting] = {
   let links = manifest.platform_links["ios"]
-  let extraFrameworks = ["AVFoundation", "ImageIO", "MediaPlayer", "CoreBluetooth", "BackgroundTasks"]
+  var extraFrameworks = [
+    "AVFoundation",
+    "AudioToolbox",
+    "CoreAudio",
+    "ImageIO",
+    "MediaPlayer",
+    "CoreBluetooth",
+    "BackgroundTasks",
+  ]
+  func isModuleIncluded(_ stem: String) -> Bool {
+    if excludeSet.contains(stem) { return false }
+    if includeModules.isEmpty { return true }
+    return includeModules.contains(stem)
+  }
+  if isModuleIncluded("haptics") {
+    extraFrameworks.append("CoreHaptics")
+  }
+  if isModuleIncluded("nfc") {
+    extraFrameworks.append("CoreNFC")
+  }
+  if isModuleIncluded("speech_recognizer") {
+    extraFrameworks.append("Speech")
+  }
   let frameworks = deduplicated(
     (links?.frameworks ?? []) + (links?.weak_frameworks ?? []) + extraFrameworks
   )
