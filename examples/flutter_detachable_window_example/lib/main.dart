@@ -7,10 +7,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/src/foundation/_features.dart' show isWindowingEnabled;
 import 'package:flutter/src/widgets/_window.dart' as fw;
+import 'package:nativeapi_flutter/detachable.dart';
 import 'package:nativeapi_flutter/nativeapi_flutter.dart' as na;
 
 import 'src/demo/panels.dart';
-import 'src/detachable/detachable.dart';
 
 void main() {
   // The stable channel does not offer `flutter config --enable-windowing`,

@@ -1,7 +1,6 @@
 import 'package:dazzui_host/dazzui_host.dart';
 import 'package:flutter/scheduler.dart';
-
-import '../detachable/detachable.dart';
+import 'package:nativeapi_flutter/detachable.dart';
 
 /// Chrome shared by the demo panels: a header to grab, and proof that the
 /// panel's `State` is the same object wherever it is shown.

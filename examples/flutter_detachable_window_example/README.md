@@ -62,7 +62,8 @@ The native part lives in nativeapi and knows nothing about panels or docking:
 | `WindowManager.getWindowAtPoint(point, excludedWindowId)` | The application window that is frontmost at a screen point, looking through the window being dragged. `null` if another application's window covers the point. |
 | `Window.createWithNativeWindow(handle)` | Wraps the `NSWindow*` / `HWND` / `GtkWindow*` behind a Flutter window. |
 
-On top of that, `lib/src/detachable/` is a small, UI-agnostic layer:
+On top of that, `package:nativeapi_flutter/detachable.dart` is a small,
+UI-agnostic layer:
 
 - `DetachController` owns which item is docked in which slot and which items
   float, and runs the gesture:
