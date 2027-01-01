@@ -10,9 +10,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/src/widgets/_window.dart' as fw;
 import 'package:flutter/widgets.dart';
 import 'package:nativeapi/nativeapi.dart' as na;
+import 'package:nativeapi_flutter/nativeapi_flutter.dart'
+    show RegionAction, RegionSelectionSession;
 import 'package:nativeapi_flutter/windowing.dart';
-
-import 'region_selector.dart';
 
 class _OverlayWindowDelegate with fw.WindowControllerDelegate {
   _OverlayWindowDelegate(this.onCloseRequested);

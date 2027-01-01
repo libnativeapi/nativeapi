@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/src/foundation/_features.dart' show isWindowingEnabled;
 import 'package:flutter/src/widgets/_window.dart' as fw;
 import 'package:nativeapi/nativeapi.dart' as na;
+import 'package:nativeapi_flutter/nativeapi_flutter.dart'
+    show RegionSelectionOverlay;
 import 'package:nativeapi_flutter/windowing.dart';
 
 import 'capture_controller.dart';
@@ -105,6 +107,11 @@ class _CaptureAppState extends State<CaptureApp> {
                     _capture.completeRegionSelection(entry, rect, action),
                   );
                 },
+                toolbarBuilder: (context, onConfirm, onCancel) =>
+                    RegionSelectionToolbar(
+                      onConfirm: onConfirm,
+                      onCancel: onCancel,
+                    ),
               ),
             ),
           ),
