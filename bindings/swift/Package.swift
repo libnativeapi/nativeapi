@@ -450,6 +450,144 @@ let windowsLinkerSettings: [LinkerSetting] =
 let androidLinkerSettings: [LinkerSetting] =
   (manifest.platform_links["android"]?.libs ?? []).map { .linkedLibrary($0, .when(platforms: [.android])) }
 
+var packageTargets: [Target] = []
+packageTargets.append(
+  .systemLibrary(
+    name: gtkTargetName,
+    path: "Sources/\(gtkTargetName)",
+    pkgConfig: gtkPkgConfig,
+    providers: [.apt([gtkAptPkg]), .yum([gtkYumPkg])]
+  )
+)
+packageTargets.append(
+  .systemLibrary(
+    name: "CGioUnix",
+    path: "Sources/CGioUnix",
+    pkgConfig: "gio-unix-2.0",
+    providers: [.apt(["libglib2.0-dev"]), .yum(["glib2-devel"])]
+  )
+)
+packageTargets.append(
+  .systemLibrary(
+    name: "CX11",
+    path: "Sources/CX11",
+    pkgConfig: "x11",
+    providers: [.apt(["libx11-dev"]), .yum(["libX11-devel"])]
+  )
+)
+packageTargets.append(
+  .systemLibrary(
+    name: "CXI",
+    path: "Sources/CXI",
+    pkgConfig: "xi",
+    providers: [.apt(["libxi-dev"]), .yum(["libXi-devel"])]
+  )
+)
+packageTargets.append(
+  .target(
+    name: "CNativeAPIPlatformMacOS",
+    path: "Sources/CNativeAPIPlatformMacOS",
+    exclude: platformExcludesByName["macos"] ?? [],
+    sources: ["CoreSources"],
+    publicHeadersPath: "include",
+    cxxSettings: sharedCxxSettings,
+    linkerSettings: macOSLinkerSettings
+  )
+)
+packageTargets.append(
+  .target(
+    name: "CNativeAPIPlatformIOS",
+    path: "Sources/CNativeAPIPlatformIOS",
+    exclude: platformExcludesByName["ios"] ?? [],
+    sources: ["CoreSources"],
+    publicHeadersPath: "include",
+    cxxSettings: sharedCxxSettings,
+    linkerSettings: iosLinkerSettings
+  )
+)
+packageTargets.append(
+  .target(
+    name: "CNativeAPIPlatformLinux",
+    dependencies: [
+      .target(name: gtkTargetName, condition: .when(platforms: [.linux])),
+      .target(name: "CGioUnix", condition: .when(platforms: [.linux])),
+      .target(name: "CX11", condition: .when(platforms: [.linux])),
+      .target(name: "CXI", condition: .when(platforms: [.linux])),
+    ],
+    path: "Sources/CNativeAPIPlatformLinux",
+    exclude: platformExcludesByName["linux"] ?? [],
+    sources: ["CoreSources"],
+    publicHeadersPath: "include",
+    cxxSettings: sharedCxxSettings,
+    linkerSettings: linuxLinkerSettings
+  )
+)
+packageTargets.append(
+  .target(
+    name: "CNativeAPIPlatformWindows",
+    path: "Sources/CNativeAPIPlatformWindows",
+    exclude: platformExcludesByName["windows"] ?? [],
+    sources: ["CoreSources"],
+    publicHeadersPath: "include",
+    cxxSettings: windowsPlatformCxxSettings,
+    linkerSettings: windowsLinkerSettings
+  )
+)
+packageTargets.append(
+  .target(
+    name: "CNativeAPIPlatformWASI",
+    path: "Sources/CNativeAPIPlatformWASI",
+    exclude: platformExcludesByName["wasi"] ?? [],
+    sources: ["CoreSources"],
+    publicHeadersPath: "include",
+    cxxSettings: wasiCompatCxxSettings
+  )
+)
+packageTargets.append(
+  .target(
+    name: "CNativeAPIPlatformAndroid",
+    path: "Sources/CNativeAPIPlatformAndroid",
+    exclude: platformExcludesByName["android"] ?? [],
+    sources: ["CoreSources"],
+    publicHeadersPath: "include",
+    cxxSettings: sharedCxxSettings,
+    linkerSettings: androidLinkerSettings
+  )
+)
+packageTargets.append(
+  .target(
+    name: "CNativeAPI",
+    dependencies: [
+      .target(name: "CNativeAPIPlatformMacOS", condition: .when(platforms: [.macOS])),
+      .target(name: "CNativeAPIPlatformIOS", condition: .when(platforms: [.iOS])),
+      .target(name: "CNativeAPIPlatformLinux", condition: .when(platforms: [.linux])),
+      .target(name: "CNativeAPIPlatformWindows", condition: .when(platforms: [.windows])),
+      .target(name: "CNativeAPIPlatformWASI", condition: .when(platforms: [.wasi])),
+      .target(name: "CNativeAPIPlatformAndroid", condition: .when(platforms: [.android])),
+    ],
+    path: "Sources/CNativeAPI",
+    exclude: commonExcludes,
+    publicHeadersPath: "include",
+    cxxSettings: wasiCompatCxxSettings
+  )
+)
+packageTargets.append(
+  .target(
+    name: "NativeAPI",
+    dependencies: ["CNativeAPI"],
+    path: "Sources/NativeAPI",
+    exclude: swiftExcludes,
+    swiftSettings: nativeSwiftSettings
+  )
+)
+packageTargets.append(
+  .testTarget(
+    name: "NativeAPITests",
+    dependencies: ["NativeAPI"],
+    path: "Tests/NativeAPITests"
+  )
+)
+
 let package = Package(
   name: "NativeAPI",
   platforms: [.macOS(.v11), .iOS(.v13)],
@@ -457,117 +595,6 @@ let package = Package(
     .library(name: "NativeAPI", targets: ["NativeAPI"]),
     .library(name: "CNativeAPI", targets: ["CNativeAPI"]),
   ],
-  targets: [
-    .systemLibrary(
-      name: gtkTargetName,
-      path: "Sources/\(gtkTargetName)",
-      pkgConfig: gtkPkgConfig,
-      providers: [.apt([gtkAptPkg]), .yum([gtkYumPkg])]
-    ),
-    .systemLibrary(
-      name: "CGioUnix",
-      path: "Sources/CGioUnix",
-      pkgConfig: "gio-unix-2.0",
-      providers: [.apt(["libglib2.0-dev"]), .yum(["glib2-devel"])]
-    ),
-    .systemLibrary(
-      name: "CX11",
-      path: "Sources/CX11",
-      pkgConfig: "x11",
-      providers: [.apt(["libx11-dev"]), .yum(["libX11-devel"])]
-    ),
-    .systemLibrary(
-      name: "CXI",
-      path: "Sources/CXI",
-      pkgConfig: "xi",
-      providers: [.apt(["libxi-dev"]), .yum(["libXi-devel"])]
-    ),
-    .target(
-      name: "CNativeAPIPlatformMacOS",
-      path: "Sources/CNativeAPIPlatformMacOS",
-      exclude: platformExcludesByName["macos"] ?? [],
-      sources: ["CoreSources"],
-      publicHeadersPath: "include",
-      cxxSettings: sharedCxxSettings,
-      linkerSettings: macOSLinkerSettings
-    ),
-    .target(
-      name: "CNativeAPIPlatformIOS",
-      path: "Sources/CNativeAPIPlatformIOS",
-      exclude: platformExcludesByName["ios"] ?? [],
-      sources: ["CoreSources"],
-      publicHeadersPath: "include",
-      cxxSettings: sharedCxxSettings,
-      linkerSettings: iosLinkerSettings
-    ),
-    .target(
-      name: "CNativeAPIPlatformLinux",
-      dependencies: [
-        .target(name: gtkTargetName, condition: .when(platforms: [.linux])),
-        .target(name: "CGioUnix", condition: .when(platforms: [.linux])),
-        .target(name: "CX11", condition: .when(platforms: [.linux])),
-        .target(name: "CXI", condition: .when(platforms: [.linux])),
-      ],
-      path: "Sources/CNativeAPIPlatformLinux",
-      exclude: platformExcludesByName["linux"] ?? [],
-      sources: ["CoreSources"],
-      publicHeadersPath: "include",
-      cxxSettings: sharedCxxSettings,
-      linkerSettings: linuxLinkerSettings
-    ),
-    .target(
-      name: "CNativeAPIPlatformWindows",
-      path: "Sources/CNativeAPIPlatformWindows",
-      exclude: platformExcludesByName["windows"] ?? [],
-      sources: ["CoreSources"],
-      publicHeadersPath: "include",
-      cxxSettings: windowsPlatformCxxSettings,
-      linkerSettings: windowsLinkerSettings
-    ),
-    .target(
-      name: "CNativeAPIPlatformWASI",
-      path: "Sources/CNativeAPIPlatformWASI",
-      exclude: platformExcludesByName["wasi"] ?? [],
-      sources: ["CoreSources"],
-      publicHeadersPath: "include",
-      cxxSettings: wasiCompatCxxSettings
-    ),
-    .target(
-      name: "CNativeAPIPlatformAndroid",
-      path: "Sources/CNativeAPIPlatformAndroid",
-      exclude: platformExcludesByName["android"] ?? [],
-      sources: ["CoreSources"],
-      publicHeadersPath: "include",
-      cxxSettings: sharedCxxSettings,
-      linkerSettings: androidLinkerSettings
-    ),
-    .target(
-      name: "CNativeAPI",
-      dependencies: [
-        .target(name: "CNativeAPIPlatformMacOS", condition: .when(platforms: [.macOS])),
-        .target(name: "CNativeAPIPlatformIOS", condition: .when(platforms: [.iOS])),
-        .target(name: "CNativeAPIPlatformLinux", condition: .when(platforms: [.linux])),
-        .target(name: "CNativeAPIPlatformWindows", condition: .when(platforms: [.windows])),
-        .target(name: "CNativeAPIPlatformWASI", condition: .when(platforms: [.wasi])),
-        .target(name: "CNativeAPIPlatformAndroid", condition: .when(platforms: [.android])),
-      ],
-      path: "Sources/CNativeAPI",
-      exclude: commonExcludes,
-      publicHeadersPath: "include",
-      cxxSettings: wasiCompatCxxSettings
-    ),
-    .target(
-      name: "NativeAPI",
-      dependencies: ["CNativeAPI"],
-      path: "Sources/NativeAPI",
-      exclude: swiftExcludes,
-      swiftSettings: nativeSwiftSettings
-    ),
-    .testTarget(
-      name: "NativeAPITests",
-      dependencies: ["NativeAPI"],
-      path: "Tests/NativeAPITests"
-    ),
-  ],
+  targets: packageTargets,
   cxxLanguageStandard: cxxStandard
 )
