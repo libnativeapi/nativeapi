@@ -15236,6 +15236,9 @@ func (ti *TrayIcon) ContextMenuTrigger() ContextMenuTrigger {
 	result := C.native_tray_icon_get_context_menu_trigger(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return ContextMenuTrigger(result)
 }
+func (ti *TrayIcon) ConfigurePlatformDefaults() {
+	C.native_tray_icon_configure_platform_defaults(C.native_tray_icon_t(ti.nativeHandleValue()))
+}
 func (ti *TrayIcon) Bounds() Rectangle {
 	result := C.native_tray_icon_get_bounds(C.native_tray_icon_t(ti.nativeHandleValue()))
 	return fromCRectangle(result)

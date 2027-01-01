@@ -6796,6 +6796,7 @@ class TrayIcon {
   Menu? getContextMenu() => unsupported();
   void setContextMenuTrigger(ContextMenuTrigger trigger) => unsupported();
   ContextMenuTrigger getContextMenuTrigger() => unsupported();
+  void configurePlatformDefaults() => unsupported();
   Rectangle getBounds() => unsupported();
   bool setVisible(bool visible) => unsupported();
   bool isVisible() => unsupported();

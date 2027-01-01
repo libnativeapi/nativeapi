@@ -168,6 +168,9 @@ class TrayIcon(_rt.NativeObject):
         raw = _C.native_tray_icon_get_context_menu_trigger(self._handle)
         return _rt.to_enum(ContextMenuTrigger, raw)
 
+    def configure_platform_defaults(self) -> None:
+        _C.native_tray_icon_configure_platform_defaults(self._handle)
+
     def get_bounds(self) -> _geometry.Rectangle:
         raw = _C.native_tray_icon_get_bounds(self._handle)
         return _geometry.Rectangle._from_c(raw)

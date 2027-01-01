@@ -127,6 +127,9 @@ public static partial class Interop
     public static extern ulong native_tray_icon_get_icon(ulong self);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
+    public static extern void native_tray_icon_configure_platform_defaults(ulong self);
+
+    [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]
     public static extern void native_tray_icon_free(ulong handle);
 
     [DllImport(Libraries.NativeApi, CallingConvention = CallingConvention.Cdecl)]

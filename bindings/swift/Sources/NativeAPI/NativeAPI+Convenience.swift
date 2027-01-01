@@ -428,22 +428,6 @@ extension DeviceInfo {
 
 #if !NATIVEAPI_EXCLUDE_TRAY_ICON
 extension TrayIcon {
-  /// Applies platform-appropriate default icon sizing, template mode, and
-  /// context menu trigger policy.
-  public func configurePlatformDefaults() {
-    #if os(macOS)
-      setIconSize(Size(width: 18, height: 18))
-      setIconTemplate(true)
-    #else
-      setIconSize(Size(width: 24, height: 24))
-    #endif
-    #if os(Linux)
-      setContextMenuTrigger(.rightClicked)
-    #else
-      setContextMenuTrigger(.none)
-    #endif
-  }
-
   #if !NATIVEAPI_EXCLUDE_DISPLAY_MANAGER && (os(macOS) || os(iOS) || !canImport(FoundationEssentials))
   /// Screen-space frame of the tray icon button in bottom-left origin coordinates
   /// (suitable for anchoring a popover below the macOS menu bar), or `nil` when

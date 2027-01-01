@@ -1211,6 +1211,54 @@
           }
         },
         {
+          "key": "TrayIcon::ConfigurePlatformDefaults",
+          "kind": "method",
+          "doc": {
+            "summary": "Applies platform-appropriate default icon sizing, template mode, and context menu trigger policy.",
+            "details": "Unlike the default constructor, which leaves template mode off and the context menu trigger set to ContextMenuTrigger::None for color icons and manual activation compatibility, this method configures the conventional defaults for the current platform:\n- macOS: 18x18 icon size, template mode enabled, trigger None.\n- Linux: 24x24 icon size, trigger RightClicked (template mode unchanged).\n- Windows and OpenHarmony: 24x24 icon size, trigger None (template mode unchanged).",
+            "notes": [
+              {
+                "kind": "note",
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets icon size to 18x18, enables template mode, and sets context menu trigger to None\n- Windows: ✅ Fully supported - Sets icon size to 24x24 and sets context menu trigger to None\n- Linux: ✅ Fully supported - Sets icon size to 24x24 and sets context menu trigger to RightClicked\n- Android: ❌ Not applicable - Always ignored\n- iOS: ❌ Not applicable - Always ignored\n- OpenHarmony: ⚠️ Recorded only - Sets recorded icon size to 24x24 and sets context menu trigger to None"
+              }
+            ]
+          },
+          "signatures": {
+            "cpp": {
+              "name": "ConfigurePlatformDefaults",
+              "signature": "void ConfigurePlatformDefaults()"
+            },
+            "csharp": {
+              "name": "ConfigurePlatformDefaults",
+              "signature": "public void ConfigurePlatformDefaults()"
+            },
+            "dart": {
+              "name": "configurePlatformDefaults",
+              "signature": "void configurePlatformDefaults()"
+            },
+            "go": {
+              "name": "ConfigurePlatformDefaults",
+              "signature": "func (ti *TrayIcon) ConfigurePlatformDefaults()"
+            },
+            "js": {
+              "name": "configurePlatformDefaults",
+              "signature": "configurePlatformDefaults(): void"
+            },
+            "python": {
+              "name": "configure_platform_defaults",
+              "signature": "def configure_platform_defaults(self) -> None:"
+            },
+            "rust": {
+              "name": "configure_platform_defaults",
+              "signature": "pub fn configure_platform_defaults(&self)"
+            },
+            "swift": {
+              "name": "configurePlatformDefaults",
+              "signature": "func configurePlatformDefaults() -> Void"
+            }
+          }
+        },
+        {
           "key": "TrayIcon::GetBounds",
           "kind": "method",
           "doc": {

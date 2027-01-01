@@ -184,6 +184,10 @@ public class TrayIcon: NativeHandleObject {
     return ContextMenuTrigger(raw: native_tray_icon_get_context_menu_trigger(nativeHandle))
   }
 
+  public func configurePlatformDefaults() -> Void {
+    native_tray_icon_configure_platform_defaults(nativeHandle)
+  }
+
   public func getBounds() -> Rectangle {
     return Rectangle(raw: native_tray_icon_get_bounds(nativeHandle))
   }

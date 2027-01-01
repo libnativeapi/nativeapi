@@ -13768,6 +13768,8 @@ native_context_menu_trigger_t native_tray_icon_get_context_menu_trigger(
 ) => native_context_menu_trigger_t.fromValue(
   _native_tray_icon_get_context_menu_trigger(tray_icon),
 );
+@Native<Void Function(native_tray_icon_t)>()
+external void native_tray_icon_configure_platform_defaults(int tray_icon);
 @Native<native_rectangle_t Function(native_tray_icon_t)>()
 external native_rectangle_t native_tray_icon_get_bounds(int tray_icon);
 @Native<Bool Function(native_tray_icon_t, Bool)>()

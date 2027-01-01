@@ -3061,6 +3061,7 @@ unsafe extern "C" {
     pub fn native_tray_icon_get_context_menu(tray_icon: native_tray_icon_t) -> native_menu_t;
     pub fn native_tray_icon_set_context_menu_trigger(tray_icon: native_tray_icon_t, trigger: native_context_menu_trigger_t);
     pub fn native_tray_icon_get_context_menu_trigger(tray_icon: native_tray_icon_t) -> native_context_menu_trigger_t;
+    pub fn native_tray_icon_configure_platform_defaults(tray_icon: native_tray_icon_t);
     pub fn native_tray_icon_get_bounds(tray_icon: native_tray_icon_t) -> native_rectangle_t;
     pub fn native_tray_icon_set_visible(tray_icon: native_tray_icon_t, visible: bool) -> bool;
     pub fn native_tray_icon_is_visible(tray_icon: native_tray_icon_t) -> bool;

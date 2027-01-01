@@ -211,6 +211,12 @@ impl TrayIcon {
         }
     }
 
+    pub fn configure_platform_defaults(&self) {
+        unsafe {
+            cnativeapi::native_tray_icon_configure_platform_defaults(self.handle);
+        }
+    }
+
     pub fn get_bounds(&self) -> Rectangle {
         unsafe {
             let raw = cnativeapi::native_tray_icon_get_bounds(self.handle);

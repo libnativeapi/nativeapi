@@ -4562,6 +4562,7 @@ native_tray_icon_set_context_menu = function("native_tray_icon_set_context_menu"
 native_tray_icon_get_context_menu = function("native_tray_icon_get_context_menu", c_uint64, [c_uint64])
 native_tray_icon_set_context_menu_trigger = function("native_tray_icon_set_context_menu_trigger", None, [c_uint64, c_int])
 native_tray_icon_get_context_menu_trigger = function("native_tray_icon_get_context_menu_trigger", c_int, [c_uint64])
+native_tray_icon_configure_platform_defaults = function("native_tray_icon_configure_platform_defaults", None, [c_uint64])
 native_tray_icon_get_bounds = function("native_tray_icon_get_bounds", native_rectangle_t, [c_uint64])
 native_tray_icon_set_visible = function("native_tray_icon_set_visible", c_bool, [c_uint64, c_bool])
 native_tray_icon_is_visible = function("native_tray_icon_is_visible", c_bool, [c_uint64])

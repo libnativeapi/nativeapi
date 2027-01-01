@@ -200,6 +200,13 @@ napi_value Js_native_tray_icon_get_context_menu_trigger(napi_env env, napi_callb
   return Value::Number(static_cast<double>(result)).ToJs(env);
 }
 
+napi_value Js_native_tray_icon_configure_platform_defaults(napi_env env, napi_callback_info info) {
+  NATIVEAPI_ARGS;
+  NATIVEAPI_SELF;
+  OnMainThread([&] { return native_tray_icon_configure_platform_defaults(self); });
+  return Undefined(env);
+}
+
 napi_value Js_native_tray_icon_get_bounds(napi_env env, napi_callback_info info) {
   NATIVEAPI_ARGS;
   NATIVEAPI_SELF;
@@ -281,6 +288,7 @@ void RegisterTrayIcon(napi_env env, napi_value exports) {
   Export(env, exports, "native_tray_icon_get_context_menu", Js_native_tray_icon_get_context_menu);
   Export(env, exports, "native_tray_icon_set_context_menu_trigger", Js_native_tray_icon_set_context_menu_trigger);
   Export(env, exports, "native_tray_icon_get_context_menu_trigger", Js_native_tray_icon_get_context_menu_trigger);
+  Export(env, exports, "native_tray_icon_configure_platform_defaults", Js_native_tray_icon_configure_platform_defaults);
   Export(env, exports, "native_tray_icon_get_bounds", Js_native_tray_icon_get_bounds);
   Export(env, exports, "native_tray_icon_set_visible", Js_native_tray_icon_set_visible);
   Export(env, exports, "native_tray_icon_is_visible", Js_native_tray_icon_is_visible);

@@ -130,6 +130,10 @@ export class TrayIcon extends NativeObject {
     return native.native_tray_icon_get_context_menu_trigger(this.nativeHandle);
   }
 
+  configurePlatformDefaults(): void {
+    native.native_tray_icon_configure_platform_defaults(this.nativeHandle);
+  }
+
   getBounds(): Rectangle {
     return native.native_tray_icon_get_bounds(this.nativeHandle);
   }

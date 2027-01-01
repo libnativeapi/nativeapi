@@ -115,6 +115,8 @@ public sealed partial class TrayIcon : IDisposable
 
     public ContextMenuTrigger GetContextMenuTrigger() => Interop.WithHandle(this, NativeHandle, __h => (ContextMenuTrigger)Interop.native_tray_icon_get_context_menu_trigger(__h));
 
+    public void ConfigurePlatformDefaults() => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_configure_platform_defaults(__h));
+
     public Rectangle GetBounds() => Interop.WithHandle(this, NativeHandle, __h => Rectangle.FromRaw(Interop.native_tray_icon_get_bounds(__h)));
 
     public bool SetVisible(bool visible) => Interop.WithHandle(this, NativeHandle, __h => Interop.native_tray_icon_set_visible(__h, visible));
