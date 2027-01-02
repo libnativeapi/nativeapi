@@ -644,16 +644,24 @@ import XCTest
         owner.dispose()
         window.close()
       }
-      weak var captured: NSObject?
+      // WindowShortcutSession schedules listener removal on the main actor.
+      // Wait for the captured token to deinitialize, even on a busy runner.
+      final class ReleaseProbe {
+        let released: XCTestExpectation
+        init(_ released: XCTestExpectation) { self.released = released }
+        deinit { released.fulfill() }
+      }
+      let released = expectation(description: "Shortcut handler released")
+      weak var captured: ReleaseProbe?
       do {
-        let token = NSObject()
+        let token = ReleaseProbe(released)
         captured = token
         let recorder = WindowShortcutRecorder()
         XCTAssertTrue(recorder.start(in: owner) { [token] _ in
           withExtendedLifetime(token) { .consume }
         })
       }
-      pumpRunLoop()
+      wait(for: [released], timeout: 5)
       XCTAssertNil(captured)
     }
 

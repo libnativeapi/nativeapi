@@ -5,6 +5,24 @@ import AppKit
 #endif
 
 final class DesktopUtilitiesTests: XCTestCase {
+  func testNonActivatingKeyboardInput() {
+    #if os(macOS)
+      XCTAssertTrue(NativeAPI.Window.supportsNonActivatingKeyboardInput)
+    #else
+      XCTAssertFalse(NativeAPI.Window.supportsNonActivatingKeyboardInput)
+    #endif
+  }
+
+  func testFileManagerRevealTarget() {
+    #if os(macOS)
+      XCTAssertEqual(NativeAPI.FileManager.revealTarget, .finder)
+    #elseif os(Windows)
+      XCTAssertEqual(NativeAPI.FileManager.revealTarget, .fileExplorer)
+    #else
+      XCTAssertEqual(NativeAPI.FileManager.revealTarget, .fileManager)
+    #endif
+  }
+
   func testNewMenuItemRolesAndValidationWriteback() throws {
     let roles: [MenuItemRole] = [
       .findAndReplace,

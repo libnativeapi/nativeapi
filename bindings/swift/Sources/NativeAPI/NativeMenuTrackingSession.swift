@@ -8,6 +8,16 @@
 /// macOS/Linux.
 @MainActor
 public final class NativeMenuTrackingSession {
+  /// Render artwork only when the native popup backend displays item icons.
+  /// GTK 4 builds a text-only GMenuModel. GTK 3 uses image widgets.
+  public static var supportsItemIcons: Bool {
+    #if canImport(CGTK4)
+      return false
+    #else
+      return true
+    #endif
+  }
+
   public let menu: Menu?
   private static var trackingCount = 0
   public static var isTracking: Bool { trackingCount > 0 }
@@ -131,6 +141,13 @@ public final class NativeMenuTrackingSession {
     tracking = true
     Self.trackingCount += 1
     keepAlive = self
+    #if canImport(CGTK4)
+    // GtkPopover is non-blocking. Request its map in the current input
+    // event, before other queued layout work or a low-priority timer.
+    requestedOpen = true
+    if !menu.open(strategy, placement: placement) { finish() }
+    return
+    #else
     // Leave the caller's layout/update pass before entering a backend's native tracking loop.
     timer = RunLoopTimer(milliseconds: 1) { [weak self] in
       guard let self, !self.finished, !self.cancelled else { return }
@@ -139,6 +156,7 @@ public final class NativeMenuTrackingSession {
       self.requestedOpen = true
       if !menu.open(strategy, placement: placement) { self.finish() }
     }
+    #endif
   }
 
   public func cancel() {

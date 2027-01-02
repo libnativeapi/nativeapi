@@ -1069,7 +1069,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Supported - The Dock icon, from any image file NSImage reads.\n- Windows: ⚠️ Current windows - An .ico file, set as the big (taskbar, Alt+Tab) and small (title bar) icon of every top-level window the application has now; windows created later keep the executable's icon. False when the file is no icon or there is no window yet.\n- Linux: ✅ Supported - GTK's default icon for every window without its own.\n- Android: ❌ Not supported - Always returns false\n- iOS: ❌ Not supported - Always returns false; the icon comes from Info.plist\n- OpenHarmony: ⚠️ Desktop UIAbilityContext.setMissionWindowIcon updates the owning Ability's window, mission card and shortcut-bar snapshot icon. It does not change the installed launcher icon or another Ability's icon. Requires an initialized owning context and loaded main window. Images must be square, decodable and at most 128 MB as RGBA. Invalid paths/images and phone profiles return false. UI calls report submission; workers wait for SDK success. The original Image data is isolated from SDK ownership."
+                "text": "Platform availability:\n- macOS: ✅ Supported - The Dock icon, from any image file NSImage reads.\n- Windows: ⚠️ Current windows - An .ico file, set as the big (taskbar, Alt+Tab) and small (title bar) icon of every top-level window the application has now; windows created later keep the executable's icon. False when the file is no icon or there is no window yet.\n- Linux: ✅ Supported - Updates GTK window icons. Desktop shells may prefer the installed launcher icon.\n- Android: ❌ Not supported - Always returns false\n- iOS: ❌ Not supported - Always returns false; the icon comes from Info.plist\n- OpenHarmony: ⚠️ Desktop UIAbilityContext.setMissionWindowIcon updates the owning Ability's window, mission card and shortcut-bar snapshot icon. It does not change the installed launcher icon or another Ability's icon. Requires an initialized owning context and loaded main window. Images must be square, decodable and at most 128 MB as RGBA. Invalid paths/images and phone profiles return false. UI calls report submission; workers wait for SDK success. The original Image data is isolated from SDK ownership."
               }
             ]
           },
@@ -1124,7 +1124,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets `NSApp.applicationIconImage` and refreshes `[NSApp.dockTile display]`\n- Windows: ✅ Fully supported - Converts the Image to big/small `HICON` handles and applies via `WM_SETICON` on current top-level windows\n- Linux: ✅ Supported - Applies the `GdkPixbuf` via `gtk_window_set_default_icon` on GTK 3 (no-op returning true on GTK 4)\n- Android: ❌ Not supported - Always returns false\n- iOS: ❌ Not supported - Always returns false\n- OpenHarmony: ⚠️ Desktop `setMissionWindowIcon` for square PixelMaps up to 128 MB RGBA"
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets `NSApp.applicationIconImage` and refreshes `[NSApp.dockTile display]`\n- Windows: ✅ Fully supported - Converts the Image to big/small `HICON` handles and applies via `WM_SETICON` on current top-level windows\n- Linux: ✅ Supported - Sets GTK 3's default icon or updates GTK 4 toplevel icons where the desktop supports them\n- Android: ❌ Not supported - Always returns false\n- iOS: ❌ Not supported - Always returns false\n- OpenHarmony: ⚠️ Desktop `setMissionWindowIcon` for square PixelMaps up to 128 MB RGBA"
               }
             ]
           },
@@ -1172,7 +1172,7 @@
             "notes": [
               {
                 "kind": "note",
-                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets `NSApp.applicationIconImage = nil` and refreshes `[NSApp.dockTile display]`\n- Windows: ✅ Fully supported - Clears custom `WM_SETICON` overrides on current top-level windows and frees owned `HICON`s\n- Linux: ✅ Supported - Clears GTK's default window icon\n- Android: ❌ Not supported - Always returns false\n- iOS: ❌ Not supported - Always returns false\n- OpenHarmony: ❌ Not supported - Always returns false"
+                "text": "Platform availability:\n- macOS: ✅ Fully supported - Sets `NSApp.applicationIconImage = nil` and refreshes `[NSApp.dockTile display]`\n- Windows: ✅ Fully supported - Clears custom `WM_SETICON` overrides on current top-level windows and frees owned `HICON`s\n- Linux: ✅ Supported - Clears the GTK application icon override\n- Android: ❌ Not supported - Always returns false\n- iOS: ❌ Not supported - Always returns false\n- OpenHarmony: ❌ Not supported - Always returns false"
               }
             ]
           },
