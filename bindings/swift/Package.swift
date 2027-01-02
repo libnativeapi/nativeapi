@@ -590,7 +590,7 @@ packageTargets.append(
 
 let package = Package(
   name: "NativeAPI",
-  platforms: [.macOS(.v11), .iOS(.v13)],
+  platforms: [.macOS(.v11), .iOS(.v14)],
   products: [
     .library(name: "NativeAPI", targets: ["NativeAPI"]),
     .library(name: "CNativeAPI", targets: ["CNativeAPI"]),
