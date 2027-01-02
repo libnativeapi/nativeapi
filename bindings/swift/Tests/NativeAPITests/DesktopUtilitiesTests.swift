@@ -5,6 +5,14 @@ import AppKit
 #endif
 
 final class DesktopUtilitiesTests: XCTestCase {
+  func testNonActivatingKeyboardInput() {
+    #if os(macOS)
+      XCTAssertTrue(NativeAPI.Window.supportsNonActivatingKeyboardInput)
+    #else
+      XCTAssertFalse(NativeAPI.Window.supportsNonActivatingKeyboardInput)
+    #endif
+  }
+
   func testFileManagerRevealTarget() {
     #if os(macOS)
       XCTAssertEqual(NativeAPI.FileManager.revealTarget, .finder)

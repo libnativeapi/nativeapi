@@ -315,6 +315,23 @@ extension FileDialog {
 }
 #endif
 
+// MARK: - Window
+
+#if !NATIVEAPI_EXCLUDE_WINDOW
+extension Window {
+  /// Whether a non-activating panel can still receive keyboard input.
+  /// Use this to choose a window policy for quick-entry panels. Passive
+  /// overlays can remain non-activating regardless of this capability.
+  public static var supportsNonActivatingKeyboardInput: Bool {
+    #if os(macOS)
+      return true
+    #else
+      return false
+    #endif
+  }
+}
+#endif
+
 // MARK: - FileManager
 
 #if !NATIVEAPI_EXCLUDE_FILE_MANAGER
