@@ -319,6 +319,24 @@ extension FileDialog {
 
 #if !NATIVEAPI_EXCLUDE_FILE_MANAGER
 extension NativeAPI.FileManager {
+  /// Desktop application used by reveal. Callers can supply localized action
+  /// labels without having to infer the file manager from an OS name.
+  public enum RevealTarget: Sendable {
+    case finder
+    case fileExplorer
+    case fileManager
+  }
+
+  public static var revealTarget: RevealTarget {
+    #if os(macOS)
+      return .finder
+    #elseif os(Windows)
+      return .fileExplorer
+    #else
+      return .fileManager
+    #endif
+  }
+
   /// Reveals a file or directory URL in the platform file manager.
   @discardableResult
   public func reveal(_ url: URL) -> Bool {
