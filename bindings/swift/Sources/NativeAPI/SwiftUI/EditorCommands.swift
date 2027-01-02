@@ -65,11 +65,13 @@
       composing: Binding<Bool>? = nil,
       perform action: @escaping (NativeEditorCommand) -> Bool
     ) -> some SwiftUI.View {
-      background {
-        if active {
-          _EditorCommandListener(window: window, composing: composing, perform: action)
+      background(
+        Group {
+          if active {
+            _EditorCommandListener(window: window, composing: composing, perform: action)
+          }
         }
-      }
+      )
     }
   }
 #endif

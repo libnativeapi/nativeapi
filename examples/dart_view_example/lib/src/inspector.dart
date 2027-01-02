@@ -4,7 +4,7 @@
 
 import 'dart:async';
 
-import 'package:nativeapi/nativeapi.dart';
+import 'package:nativeapi/nativeapi.dart' hide Timer;
 
 import 'event_log.dart';
 import 'theme.dart';

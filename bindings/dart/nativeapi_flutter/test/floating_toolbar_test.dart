@@ -314,31 +314,28 @@ void main() {
       },
     );
 
-    test(
-      'dispose detaches only owned toolbar when resolver changes',
-      () {
-        final parent = _FakeWindow(id: 1);
-        final ownedToolbar = _FakeWindow(id: 2);
-        final otherToolbar = _FakeWindow(id: 3);
-        na.Window? currentToolbar = ownedToolbar;
+    test('dispose detaches only owned toolbar when resolver changes', () {
+      final parent = _FakeWindow(id: 1);
+      final ownedToolbar = _FakeWindow(id: 2);
+      final otherToolbar = _FakeWindow(id: 3);
+      na.Window? currentToolbar = ownedToolbar;
 
-        final controller = FloatingToolbarController(
-          parentWindow: () => parent,
-          toolbarWindow: () => currentToolbar,
-          canPlaceWindows: false,
-        );
+      final controller = FloatingToolbarController(
+        parentWindow: () => parent,
+        toolbarWindow: () => currentToolbar,
+        canPlaceWindows: false,
+      );
 
-        expect(controller.attach(), isTrue);
-        expect(controller.isAttached, isTrue);
-        expect(ownedToolbar.setParentCalls, [parent]);
+      expect(controller.attach(), isTrue);
+      expect(controller.isAttached, isTrue);
+      expect(ownedToolbar.setParentCalls, [parent]);
 
-        currentToolbar = otherToolbar;
-        controller.dispose();
+      currentToolbar = otherToolbar;
+      controller.dispose();
 
-        expect(ownedToolbar.setParentCalls, [parent, null]);
-        expect(otherToolbar.setParentCalls, isEmpty);
-      },
-    );
+      expect(ownedToolbar.setParentCalls, [parent, null]);
+      expect(otherToolbar.setParentCalls, isEmpty);
+    });
 
     test('preserves custom workAreaResolver when repositioning', () {
       final parent = _FakeWindow(

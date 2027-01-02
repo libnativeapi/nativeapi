@@ -87,8 +87,11 @@
         } else {
           const instance = await WebAssembly.instantiate(module, {
             wasi_snapshot_preview1: wasi.wasiImport,
+            nativeapi_application: { get_system_brightness: () => 0, set_brightness_watching: () => {} },
             nativeapi_clipboard: { write_text: () => 0 },
             nativeapi_file_dialog: { open: () => 0, cancel: () => {} },
+            nativeapi_message_dialog: { open: () => 0, close: () => {} },
+            nativeapi_url_opener: { open: () => 0 },
           });
           exitCode = wasi.start(instance);
         }

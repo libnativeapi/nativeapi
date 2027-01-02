@@ -87,6 +87,14 @@ final class EventLog {
         _add(source, 'scroll Δ${deltaX.round()},${deltaY.round()}');
       case ViewKeyEvent(:final keyCode, :final keyDown):
         _add(source, 'key ${keyDown ? "down" : "up"} #$keyCode');
+      case ViewInteractionStateChangedEvent(:final state):
+        _add(source, 'interaction state → $state');
+      case ViewFrameNotificationEvent(:final updateId, :final status):
+        _add(source, 'frame #$updateId ${status.name}');
+      case ViewMouseEnteredEvent():
+        _add(source, 'mouse entered');
+      case ViewMouseExitedEvent():
+        _add(source, 'mouse exited');
     }
   }
 

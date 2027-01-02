@@ -362,17 +362,37 @@ String _upperMacroToken(String name) =>
     defines['NATIVEAPI_EXCLUDE_${_upperMacroToken(mod)}'] = '1';
   }
 
+  final foundationStems = <String>{};
+  for (final abs in coreSources) {
+    final rel = toRel(abs);
+    if (rel != null && rel.startsWith('foundation/')) {
+      foundationStems.add(_sourceStem(rel));
+    }
+  }
+
   final filteredSources = <String>[];
+  final includedStems = <String>{};
+  final allStems = <String>{};
   for (final abs in coreSources) {
     final rel = toRel(abs);
     if (rel == null) continue;
     final stem = _sourceStem(rel);
+    allStems.add(stem);
     if (excludeSet.contains(stem)) continue;
     if (includeModules.isEmpty ||
         rel.startsWith('foundation/') ||
         baseSources.contains(rel) ||
+        (rel.startsWith('capi/') && foundationStems.contains(stem)) ||
         allowedStems.contains(stem)) {
       filteredSources.add(abs);
+      includedStems.add(stem);
+    }
+  }
+  if (includeModules.isNotEmpty) {
+    for (final stem in allStems) {
+      if (!includedStems.contains(stem)) {
+        defines['NATIVEAPI_EXCLUDE_${_upperMacroToken(stem)}'] = '1';
+      }
     }
   }
   return (sources: filteredSources, defines: defines);

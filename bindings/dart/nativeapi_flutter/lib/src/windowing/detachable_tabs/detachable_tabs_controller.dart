@@ -69,7 +69,10 @@ class DetachableTabsController<T> extends ChangeNotifier {
     this.tabFactory,
     TabLayout? layout,
     this.defaultWindowSize = const Size(760, 520),
-    this.windowConstraints = const BoxConstraints(minWidth: 420, minHeight: 280),
+    this.windowConstraints = const BoxConstraints(
+      minWidth: 420,
+      minHeight: 280,
+    ),
     this.windowTitle = '',
     this.popOutDistance = 8,
     this.onWindowOpened,

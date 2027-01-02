@@ -18,6 +18,7 @@ const BASE_SOURCES: &[&str] = &[
 const WINUI3_SOURCES: &[&str] = &[
     "platform/windows/menu_winui3_windows.cpp",
     "platform/windows/message_dialog_winui3_windows.cpp",
+    "platform/windows/system_colors_winui3_windows.cpp",
     "platform/windows/view_winui3_windows.cpp",
     "platform/windows/window_winui3_windows.cpp",
     "platform/windows/winui3_runtime_windows.cpp",

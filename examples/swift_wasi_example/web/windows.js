@@ -1,6 +1,9 @@
 import { createWindowHost } from './window-host.js';
+import { createApplicationHost } from './application-host.js';
 import { createClipboardHost } from './clipboard-host.js';
 import { createFileDialogHost } from './file-dialog-host.js';
+import { createMessageDialogHost } from './message-dialog-host.js';
+import { createUrlOpenerHost } from './url-opener-host.js';
 
 export async function runWindows(module, wasi, verify) {
   const link = document.createElement('link');
@@ -14,21 +17,36 @@ export async function runWindows(module, wasi, verify) {
   const desktop = document.getElementById('desktop');
   desktop.hidden = false;
   const host = createWindowHost(desktop);
+  const applicationHost = createApplicationHost();
   const clipboardHost = createClipboardHost();
   const fileDialogHost = createFileDialogHost();
+  const messageDialogHost = createMessageDialogHost();
+  const urlOpenerHost = createUrlOpenerHost();
   const instance = await WebAssembly.instantiate(module, {
     wasi_snapshot_preview1: wasi.wasiImport,
     nativeapi_window: host.imports,
+    nativeapi_application: applicationHost.imports,
     nativeapi_clipboard: clipboardHost.imports,
     nativeapi_file_dialog: fileDialogHost.imports,
+    nativeapi_message_dialog: messageDialogHost.imports,
+    nativeapi_url_opener: urlOpenerHost.imports,
   });
   wasi.initialize(instance);
   host.attach(instance);
+  if (typeof instance.exports.nativeapi_application_attach === 'function') {
+    applicationHost.attach(instance);
+  }
   if (typeof instance.exports.nativeapi_clipboard_attach === 'function') {
     clipboardHost.attach(instance);
   }
   if (typeof instance.exports.nativeapi_file_dialog_attach === 'function') {
     fileDialogHost.attach(instance);
+  }
+  if (typeof instance.exports.nativeapi_message_dialog_attach === 'function') {
+    messageDialogHost.attach(instance);
+  }
+  if (typeof instance.exports.nativeapi_url_opener_attach === 'function') {
+    urlOpenerHost.attach(instance);
   }
   const exitCode = instance.exports.__main_argc_argv(0, 0);
   const [main, panel] = desktop.querySelectorAll('.nativeapi-frame');
@@ -64,8 +82,11 @@ export async function runWindows(module, wasi, verify) {
     check(!panel.hidden && panel.dataset.focused === 'true', 'Restore');
     panel.querySelector('.nativeapi-close').click();
     check(!panel.isConnected && main.dataset.focused === 'true', 'Close and refocus');
+    urlOpenerHost.dispose();
+    messageDialogHost.dispose();
     fileDialogHost.dispose();
     clipboardHost.dispose();
+    applicationHost.dispose();
     host.dispose();
     check(!desktop.childElementCount, 'Host cleanup');
   }

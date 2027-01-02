@@ -82,7 +82,17 @@ const server = createServer((req, res) => {
     filePath = resolve(webDir, 'index.html');
   } else if (['/wasi-shim.js', '/windows.js'].includes(urlPath)) {
     filePath = resolve(webDir, urlPath.slice(1));
-  } else if (['/window-host.js', '/window-host.css', '/clipboard-host.js', '/file-dialog-host.js'].includes(urlPath)) {
+  } else if (
+    [
+      '/window-host.js',
+      '/window-host.css',
+      '/application-host.js',
+      '/clipboard-host.js',
+      '/file-dialog-host.js',
+      '/message-dialog-host.js',
+      '/url-opener-host.js',
+    ].includes(urlPath)
+  ) {
     filePath = resolve(exampleDir, '../../core/web', urlPath.slice(1));
   } else if (urlPath === '/SwiftWasiExample.wasm') {
     filePath = wasmPath;

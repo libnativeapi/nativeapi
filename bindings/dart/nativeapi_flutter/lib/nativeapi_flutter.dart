@@ -5,8 +5,8 @@
 /// types and `dart:ui`'s (`Offset`, `Size`, `Rect`, `Color`, `Brightness`).
 ///
 /// A few nativeapi names are not re-exported because Flutter already uses
-/// them: `Clipboard`, `ClipboardData`, `Brightness`, `Color`, `Display`, `EdgeInsets`, `Image`, `Size`
-/// and `TextRange` would silently shadow `dart:ui` / `package:flutter`, and `Checkbox`,
+/// them: `Clipboard`, `ClipboardData`, `Brightness`, `Color`, `Display`, `EdgeInsets`, `Image`, `Size`,
+/// `TextRange` and `Timer` would silently shadow `dart:async` / `dart:ui` / `package:flutter`, and `Checkbox`,
 /// `ModifierKey`, `ScrollView`, `ShortcutManager`, `Slider`, `View` and `TextField`
 /// would be ambiguous with Flutter's.
 /// Values of those types still work through this library (the conversions
@@ -44,6 +44,7 @@ export 'package:nativeapi/nativeapi.dart'
         Slider,
         TextField,
         TextRange,
+        Timer,
         View;
 
 export 'src/app_info.dart' show AppInfo;

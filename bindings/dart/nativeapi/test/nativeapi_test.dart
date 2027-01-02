@@ -174,11 +174,7 @@ void main() {
       expect(board.writeRtf('{\\rtf1 a\u0000b}'), isFalse);
       expect(
         board.write(
-          ClipboardData(
-            text: '\u0000',
-            isConcealed: false,
-            isLocalOnly: false,
-          ),
+          ClipboardData(text: '\u0000', isConcealed: false, isLocalOnly: false),
         ),
         isFalse,
       );

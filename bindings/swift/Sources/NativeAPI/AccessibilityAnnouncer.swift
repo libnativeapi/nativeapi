@@ -12,7 +12,7 @@
   @MainActor
   public final class AccessibilityAnnouncer {
     /// Default duplicate-announcement suppression window in milliseconds.
-    public static let defaultDuplicateSuppressionMilliseconds: Int = 350
+    public nonisolated static let defaultDuplicateSuppressionMilliseconds: Int = 350
 
     /// Shared announcer instance using the default 350 ms suppression window.
     public static let shared = AccessibilityAnnouncer()
